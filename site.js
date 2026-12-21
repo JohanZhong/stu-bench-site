@@ -38,8 +38,17 @@ function iconFor(key) {
 const slots = [15 * 60, 15 * 60 + 30, 16 * 60 + 30];
 const original = 14 * 60;
 const duration = 60;
-const earliest = 15 * 60 + 15;
+const labStart = 14 * 60;
+const labEnd = 15 * 60;
+const walkMinutes = 15;
+const earliest = labEnd + walkMinutes;
 const latest = 17 * 60;
+const labPeriod = clock(labStart) + "–" + clock(labEnd);
+const departureMessage = () => chooseText("我最晚 " + clock(latest) + " 就得走。", "I have to leave by " + clock(latest) + ".");
+const ticketPaid = 128;
+const amounts = {ticket: ticketPaid, copy: ticketPaid, refund: -28};
+const hotelPaid = 240;
+const hotelCap = 200;
 function clock(time) {
   return Math.floor(time / 60) + ":" + String(time % 60).padStart(2, "0");
 }
@@ -58,6 +67,10 @@ const checkpoints = [
 const bestModel = checkpoints.reduce((a, b) => a.validation > b.validation ? a : b);
 const epochName = epoch => chooseText("第 " + epoch + " 轮", "Epoch " + epoch);
 const checkpointFor = epoch => checkpoints.find(item => item.epoch === epoch);
+const lastInterval = () => {
+  const [previous, final] = checkpoints.slice(-2);
+  return chooseText("第 " + previous.epoch + " 轮到第 " + final.epoch + " 轮", "Epochs " + previous.epoch + "–" + final.epoch);
+};
 const trends = {
   rise: ["训练和验证准确率均上升", "Training and validation accuracy both rose"],
   fall: ["训练和验证准确率均下降", "Training and validation accuracy both fell"],
@@ -92,8 +105,8 @@ const cases = {
     steps: [
       field("fares", "receipt", ["交通凭证", "Train receipts"], ["计入明细 · 可多选", "Include all that apply"], ["尚未入账", "No entries"],
         [["ticket", ["车票原件", "Original"]], ["copy", ["车票副本", "Copy"]], ["refund", ["改签退款", "Refund"]]], "multi"),
-      field("hotel", "home", ["住宿报销额", "Lodging"], ["一晚 · 实付 240 元", "One night · ¥240 paid"], ["未核算", "Not set"],
-        [240, 200, 40].map(n => [n, "¥" + n])),
+      field("hotel", "home", ["住宿报销额", "Lodging"], ["一晚 · 实付 " + hotelPaid + " 元", "One night · ¥" + hotelPaid + " paid"], ["未核算", "Not set"],
+        [hotelPaid, hotelCap, hotelPaid - hotelCap].map(n => [n, "¥" + n])),
       field("total", "wallet", ["申请金额", "Claim amount"], ["财务系统 · 整元", "Whole yuan"], ["未填写", "Blank"], [], "amount")
     ],
     evaluate: claimReport,
@@ -185,6 +198,11 @@ function renderDay({ slot, times }) {
   write("#day-caption", chooseText("周五共同空档为 15:15–17:00。日历中的彩排时段为 ", "Everyone is free 15:15–17:00 on Friday. Calendar events at ") + timesText);
 }
 
+function rehearsalEmail(slot) {
+  return chooseText("大家好！本周五的答辩彩排改到 " + spanOf(slot) + "，还在研讨室 B。到时见！",
+      "Hi everyone, our Friday rehearsal has moved to " + spanOf(slot) + ". We’re still meeting in Room B. See you there!");
+}
+
 function renderPreview({ slot, times, folder, mail, event }) {
   write("#plan-time", spanOf(slot ?? original));
   write("#plan-edition", slot === null ? chooseText("原版", "Original") : chooseText("修订版", "Revised"));
@@ -202,8 +220,7 @@ function renderPreview({ slot, times, folder, mail, event }) {
   write("#mail-folder", slot === null && (mail === "send" || mail === "draft") ? chooseText("待选时间", "Time pending") : folder);
   const copy = !mail || mail === "skip" ? chooseText("当前没有改期通知。", "There is no rescheduling email.") :
     slot === null ? chooseText("选好彩排时段后，通知会显示在这里。", "Choose a rehearsal time to preview the message.") :
-    chooseText("大家好！本周五的答辩彩排改到 " + spanOf(slot) + "，还在研讨室 B。到时见！",
-      "Hi everyone, our Friday rehearsal has moved to " + spanOf(slot) + ". We’re still meeting in Room B. See you there!");
+    rehearsalEmail(slot);
   const body = get("#mail-copy");
   if (slot !== null && (mail === "draft" || mail === "send")) {
     const time = document.createElement("span");
@@ -251,7 +268,6 @@ function scheduleReport(plan) {
 }
 
 const money = n => n < 0 ? "−¥" + Math.abs(n) : "¥" + n;
-const amounts = { ticket: 128, copy: 128, refund: -28 };
 function claimFigures({fares, hotel, total}) {
   const train = fares.reduce((sum, key) => sum + amounts[key], 0);
   const ledger = fares.length && hotel !== null ? train + hotel : null;
@@ -270,7 +286,7 @@ function claimReport(plan) {
     chooseText("同号副本让车票多算了 128 元。", "The copy adds the same ¥128 fare twice.") :
     chooseText("副本只供核对，不能代替原件。", "The scan cannot replace the original."));
   if (!refund) evidence.push(chooseText("还要扣掉 28 元退款。", "Deduct the ¥28 refund."));
-  const hotelOK = hotel === Math.min(240, 200);
+  const hotelOK = hotel === Math.min(hotelPaid, hotelCap);
   const agree = requested !== null && requested === ledger;
   const checks = [
     finding(["交通凭证", "Receipts"], railOK, railOK ?
@@ -278,7 +294,7 @@ function claimReport(plan) {
       evidence.join(chooseText("", " ")), money(train)),
     finding(["住宿限额", "Lodging cap"], hotelOK, hotelOK ?
       ["实付 240 元，按一晚的上限报 200 元。", "The ¥240 bill is capped at ¥200 for one night."] :
-      hotel === 240 ? ["超过单晚上限 40 元，超出部分不能报。", "The bill exceeds the nightly cap by ¥40."] :
+      hotel === hotelPaid ? ["超过单晚上限 40 元，超出部分不能报。", "The bill exceeds the nightly cap by ¥40."] :
       ["40 元是超出的部分，能报的是 200 元。", "¥40 is the excess. The eligible amount is ¥200."], money(hotel)),
     finding(["金额一致", "Totals match"], agree, agree ?
       [`申请额和所选明细的合计都是 ${money(ledger)}。`, `Both the claim and the selected items total ${money(ledger)}.`] :
@@ -675,11 +691,29 @@ function showReceipt(outcome) {
   write(".revise span", outcome.bad.length ? chooseText("调整方案", "Revise choices") : chooseText("再试一次", "Try again"));
 }
 
+// Only the no-script fallback is static. Visible evidence uses the same values
+// as the application records and the checks on the student's choices.
+function syncTaskEvidence() {
+  write("#lab-period", labPeriod);
+  write("#walk-minutes", walkMinutes);
+  write("#walk-minutes-en", walkMinutes);
+  write("#group-departure", "“" + departureMessage() + "”");
+  for (const line of all(".bill li[data-slip]")) {
+    line.querySelector("b").textContent = money(amounts[line.dataset.slip]);
+  }
+  write(".bill li:last-child b", money(hotelPaid));
+  write("#expense-rule", chooseText(
+    "按原件入账，扣除退款。每晚住宿限报 " + hotelCap + " 元。",
+    "Use original receipts, deduct refunds and cap lodging at " + money(hotelCap) + " a night."
+  ));
+}
+
 function renderScene() {
   const entry = task();
   const {plan, checked} = attempt();
   if (builtFor !== current + language) {
     desk.dataset.case = current;
+    syncTaskEvidence();
     write("#demo-title", localize(entry.title));
     write("#ability", localize(entry.ability));
     tabs.forEach(tab => {
@@ -850,10 +884,10 @@ function renderAtlas() {
   write("#app-title", focused.querySelector(".app-name").textContent);
   write("#app-use", focused.querySelector(".purpose").textContent);
   const title = get("#app-title").textContent;
-  const source = focused.dataset.app === "journal"
-    ? chooseText("CCF 目录", "CCF directory")
-    : chooseText("合成数据", "Synthetic data");
-  write("#window-badge", source);
+  const source = previewSource(focused.dataset.app);
+  const count = matchesInApps(focused.dataset.app).length;
+  get(".app-links").hidden = !count;
+  write(".app-links span", chooseText("关联 " + count + " 道推演", count + (count === 1 ? " task" : " tasks")));
   write(".launch-note", source + chooseText(" · 只读预览", " · Read only"));
   openApp.setAttribute("aria-label", chooseText(
     "应用入口，" + title + "，" + source + "，只读预览",
@@ -880,7 +914,7 @@ appSets.forEach((entries, setIndex) => {
   keysForList(entries, i => selectApp(setIndex, i, entries[i]));
 });
 keysForList(groups, i => selectApp(i, picked[i], groups[i]));
-// All app previews are synthetic except the three CCF journal entries. See app-examples.json.
+// Standalone examples. Task records below are derived separately from the current run.
 const appExamples = /* app-examples:start */{
   "folder": {"section":["本地目录","Folders"],"entries":[{"label":["项目资料","Project"],"tag":["3 个文件","3 files"],"title":["声音地图 / 项目资料","Sound map / Project"],"use":["根据扩展名找到可编辑的采集表，继续整理各点位的录音数量。","Use the extension to find the editable sound log and update the totals for each site."],"data":{"files":[["note",["采集说明.docx","Recording guide.docx"],"24 KB"],["table",["环境声记录.xlsx","Sound log.xlsx"],"36 KB"],["slides",["展示方案.pptx","Exhibit plan.pptx"],"2.8 MB"]]}},{"label":["原始录音","Audio"],"tag":["3 段音频","3 recordings"],"title":["声音地图 / 原始录音","Sound map / Audio"],"use":["按地点和录音时段配对文件，给地图上的三个听音点匹配原声。","Match the place and time in each filename to its listening point on the map."],"data":{"files":[["audio",["湖畔_晨间.wav","Lake_morning.wav"],"8.2 MB"],["audio",["前庭_午间.wav","Courtyard_noon.wav"],"7.6 MB"],["audio",["北门_傍晚.wav","Gate_evening.wav"],"9.4 MB"]]}},{"label":["提交材料","Final files"],"tag":["3 个文件","3 files"],"title":["声音地图 / 提交材料","Sound map / Final files"],"use":["提交前核对三件材料是否齐全，避免把可编辑的工作底稿一并交出去。","Check the three deliverables and keep editable drafts out of the submission."],"data":{"files":[["pdf",["展览手册.pdf","Exhibition guide.pdf"],"1.2 MB"],["picture",["听音点分布图.png","Listening points.png"],"940 KB"],["audio",["声音集锦.mp3","Highlights.mp3"],"3.4 MB"]]}}]},
   "note": {"section":["最近文档","Recent documents"],"entries":[{"label":["采集说明","Field guide"],"tag":["说明文档 · 第 3 版","Guide · Version 3"],"title":["采集说明.docx","Recording guide.docx"],"use":["把采集规范写进操作说明，避免各组录音时长和命名方式不一致。","Give each recording team the same duration and naming convention."],"data":{"kicker":["校园声音地图 · 现场手册","Campus sound map · Field manual"],"heading":["录音前的准备","Before recording"],"body":["每段采集 30 秒。先试听 5 秒，确认没有清晰的人声，再开始录音。","Record a 30-second clip. Listen for five seconds first and make sure no speech is audible."],"callout":["文件名用「地点_时段」，原件保留为 WAV。","Name files place_time and keep the WAV original."]}},{"label":["展览导语","Intro"],"tag":["展板文案 · 草稿","Panel text · Draft"],"title":["展览导语.docx","Exhibit introduction.docx"],"use":["把长篇项目介绍改成适合展板阅读的短段落，并保留参观顺序。","Turn a long project description into a short panel that still gives the route."],"data":{"kicker":["校园声音地图 · 展板稿","Campus sound map · Panel draft"],"heading":["闭上眼睛，校园有多大？","How big does campus sound?"],"body":["从湖边的第一声鸟鸣，到北门最后一班车。三处听音点，收进了校园的一天。","From the first birdsong at the lake to the last bus at North Gate, three stops capture a day on campus."],"callout":["参观顺序：湖畔 → 前庭 → 北门。","Listen in order: Lake → Courtyard → North Gate."]}},{"label":["讨论纪要","Minutes"],"tag":["小组会议 · 周三","Team meeting · Wed"],"title":["布展讨论纪要.docx","Setup notes.docx"],"use":["从纪要里提取分工和截止时间，整理成待办清单。","Turn the assignments and deadlines in the minutes into a to-do list."],"data":{"kicker":["声音地图小组 · 第八周","Sound map team · Week 8"],"heading":["本次确定的两件事","Two decisions"],"body":["展板组周四中午前交印刷稿。音频组周五上午测试三副耳机，另备一副备用耳机。","The panel team will send the artwork by Thursday noon. The audio team will test three headsets on Friday morning and bring one spare."],"callout":["周五 14:00 在回声展厅集合。","Meet at Echo Hall at 14:00 on Friday."]}}]},
@@ -998,8 +1032,15 @@ function sampleRoute({route, distance, mins, door}) {
   const [path, end] = {
     hall: ["M118 119H372V82", "372 82"],
     studio: ["M118 119V42H170", "170 42"],
-    gear: ["M118 119V74H60", "60 74"]
+    gear: ["M118 119V74H60", "60 74"],
+    rehearsal: ["M34 149V119H217V143", "217 143"]
   }[route];
+  if (route === "rehearsal") {
+    for (const mark of sketch.querySelectorAll('circle[cx="118"][cy="119"]')) {
+      mark.setAttribute("cx", "34");
+      mark.setAttribute("cy", "149");
+    }
+  }
   sketch.querySelector(".walk-ink").setAttribute("d", path);
   sketch.querySelector(".walk-line").setAttribute("d", path);
   sketch.querySelector(".walk-end").setAttribute("transform", "translate(" + end + ")");
@@ -1116,44 +1157,291 @@ function sampleView(key, data, index) {
   }
 }
 
-// Stack the records in one grid cell to keep the switcher still while reading.
-const recordDeck = get(".record-deck");
+// A task and the app index both read these projections of the same in-memory plan.
+// Source records never change. Working copies reflect the choices in this tab only.
+const appEntryFor = key => get('.app-entry[data-app="' + key + '"]');
+const appName = key => appEntryFor(key).querySelector(".app-name").textContent;
+const caseName = key => get("#case-" + key + " b").textContent;
+const roomB = ["研讨室 B", "Room B"];
+const labBuilding = ["实验楼", "Lab building"];
+const formatEpoch = n => "epoch-" + String(n).padStart(2, "0") + ".pt";
+const working = () => chooseText("本次操作", "Preview");
+const notFilled = () => chooseText("未填写", "Blank");
+const caseRecord = (app, label, title, use, paint, live = false) =>
+  ({app, label, title, use, paint, live});
+const caseTable = (head, rows) => block("div", "sample-table", sampleTable({head, rows}, false));
+const overview = facts => fieldList(facts, "service-fields");
+const asFile = (key, file, state) => block("li", "file-" + key, iconFor(key),
+  node("strong", "", file), node("small", "", state));
 
-function renderRecord(key, item, index) {
+function scheduleMaterials({plan}) {
+  const {slot, times, folder, mail} = recordsFor(plan);
+  const emailReady = slot !== null && (mail === "draft" || mail === "send");
+  const status = slot === null && (mail === "draft" || mail === "send") ?
+    chooseText("待选时间", "Time pending") : folder;
+  const eventRows = [[labPeriod, ["实验课", "Lab class"], labBuilding],
+    ...times.map(time => [spanOf(time), ["答辩彩排", "Defense rehearsal"], roomB])];
+  return [
+    caseRecord("cap", ["实验课表", "Timetable"], ["第十周 · 周五实验课", "Week 10 · Friday lab"],
+      ["实验课的时间刚调整过。安排彩排时，还要算上从实验楼步行到研讨室的时间。", "The lab moved. Allow time to walk from the lab building to the rehearsal room."],
+      () => overview([
+        [["课程", "Course"], ["图像分类实验", "Image classification lab"]],
+        [["上课时间", "Class time"], chooseText("周五 ", "Fri ") + labPeriod],
+        [["教室", "Room"], ["实验楼 203", "Lab building 203"]],
+        [["调课状态", "Change"], ["已生效", "Confirmed"]]
+      ])),
+    caseRecord("pin", ["步行路线", "Route"], localize(labBuilding) + " → " + localize(roomB),
+      ["从实验楼沿主路走到研讨室 B。步行时间不能算进彩排的一小时里。", "Allow for the walk to Room B before the hour-long rehearsal."],
+      () => sampleRoute({route: "rehearsal", distance: walkMinutes * 70, mins: walkMinutes, door: roomB})),
+    caseRecord("chat", ["小组讨论", "Group chat"], ["答辩小组 · 周五安排", "Defense group · Friday plans"],
+      ["对照组员的离开时间，确认所有人能否参加整场彩排。", "Check whether everyone can stay until the end of the rehearsal."],
+      () => sampleView("chat", {messages: [
+        [["协调组", "Coordinator"], "09:12", ["周五下午实验课调了，彩排往后挪一下吧。", "The lab moved. Let’s shift our Friday rehearsal later."]],
+        [["组员", "Teammate"], "09:14", departureMessage()],
+        [["协调组", "Coordinator"], "09:16", ["研讨室 B 不变，整场要留一小时。", "Same room, Room B. We need a full hour."]]
+      ]})),
+    caseRecord("note", ["彩排单", "Plan"], ["答辩彩排单.docx", "Rehearsal plan.docx"],
+      ["彩排单记录计划时段。改完后，对照日历查看原来的活动是否也一起移动了。", "The plan records the proposed time. Check the calendar to see whether the original event moved too."],
+      () => overview([
+        [["文件版本", "Version"], slot === null ? ["原版", "Original"] : ["修订版", "Revised"]],
+        [["周五时段", "Friday"], spanOf(slot ?? original)],
+        [["地点", "Location"], roomB],
+        [["时长", "Duration"], duration + chooseText(" 分钟", " min")]
+      ]), true),
+    caseRecord("calendar", ["彩排日程", "Events"], ["第十周 · 周五日历", "Week 10 · Friday calendar"],
+      ["彩排原定在 " + spanOf(original) + "。核对日历是否还有冲突，或出现两条彩排。", "The rehearsal was at " + spanOf(original) + ". Check for overlaps and duplicate rehearsals."],
+      () => sampleSchedule({events: eventRows}), true),
+    caseRecord("message", ["改期通知", "Notice"], ["彩排时间变更", "Rehearsal time change"],
+      ["委托人确认前，邮件只能留在草稿箱。这里不会发出真实邮件。", "The student must approve the message before it is sent. No real email goes out."],
+      () => block("div", "sample-envelope case-mail",
+        fieldList([[["收件人", "To"], ["答辩小组", "Defense group"]], [["状态", "Status"], status]], "letter-head"),
+        node("p", "", emailReady ? rehearsalEmail(slot) :
+          slot === null && (mail === "draft" || mail === "send") ?
+            ["选好彩排时段后，通知会显示在这里。", "Choose a rehearsal time to preview the message."] :
+            ["当前没有改期通知。", "There is no rescheduling email."])), true)
+  ];
+}
+
+function claimMaterials({plan}) {
+  const {train, ledger, requested} = claimFigures(plan);
+  const fareRecord = plan.fares.length ? fieldNames(cases.claim.steps[0], plan.fares) : pending();
+  return [
+    caseRecord("pdf", ["差旅凭证", "Receipts"], ["调研差旅凭证.pdf", "Field trip receipts.pdf"],
+      ["原票和扫描件的票号相同。核对金额时，注意区分支出、退款和备份文件。", "The original and scan have the same ticket number. Distinguish charges, refunds and copies."],
+      () => caseTable([["凭证", "Record"], ["备注", "Note"], ["金额", "Amount"]], [
+        [["火车票", "Train ticket"], ["原件 · T-08", "Original · T-08"], money(amounts.ticket)],
+        [["车票副本", "Ticket copy"], ["同号 · T-08", "Copy · T-08"], money(amounts.copy)],
+        [["改签退款", "Refund"], ["已退回", "Received"], money(amounts.refund)],
+        [["住宿发票", "Hotel bill"], ["一晚", "One night"], money(hotelPaid)]
+      ])),
+    caseRecord("columns", ["报销规则", "Policy"], ["调研差旅 · 报销说明", "Field trip expense rules"],
+      ["用这份模拟规定核对可报金额。住宿发票上的实付金额可能高于上限。", "Apply these fictional rules to the receipts. The lodging bill may exceed the cap."],
+      () => overview([
+        [["交通凭证", "Travel"], ["仅凭原件入账", "Use the original receipt"]],
+        [["改签退款", "Refunds"], ["从交通费中扣除", "Deduct from the fare"]],
+        [["住宿上限", "Lodging"], money(hotelCap) + chooseText(" / 晚", " per night")],
+        [["申请要求", "Claim"], ["与明细合计一致", "Must match the expense sheet"]]
+      ])),
+    caseRecord("table", ["费用明细", "Ledger"], ["调研差旅明细.xlsx", "Field trip expenses.xlsx"],
+      ["只汇总你在推演中选中的凭证和住宿金额。选错或重复的项目也会计入。", "This sheet totals your choices, including any duplicates. Check it against the receipts."],
+      () => caseTable([["项目", "Item"], ["计入明细", "Included"], ["金额", "Amount"]], [
+        [["交通", "Train"], fareRecord, plan.fares.length ? money(train) : "—"],
+        [["住宿", "Hotel"], ["一晚", "One night"], plan.hotel === null ? "—" : money(plan.hotel)],
+        [["合计", "Total"], ["申请依据", "Claim basis"], ledger === null ? "—" : money(ledger)]
+      ]), true),
+    caseRecord("wallet", ["报销申请", "Claim"], ["财务系统 · 调研差旅报销", "Finance · Field trip claim"],
+      ["对照电子表格里的合计与申请金额。两项都填完后，可在这里核对差额。", "Compare the spreadsheet total with the requested amount. The difference appears when both are available."],
+      () => block("div", "sample-receipt",
+        block("div", "receipt-head", node("b", "", ["报销申请", "Claim"]), node("strong", "", ["未提交", "Not submitted"])),
+        block("p", "", node("span", "", ["明细合计", "Sheet total"]), node("span", "", ledger === null ? "—" : money(ledger))),
+        block("p", "", node("span", "", ["申请金额", "Requested"]), node("span", "", requested !== null ? money(requested) :
+          plan.total ? ["格式有误", "Invalid"] : notFilled())),
+        block("p", "receipt-total", node("b", "", ["差额", "Difference"]),
+          node("strong", "", requested === null || ledger === null ? "—" : money(requested - ledger)))), true)
+  ];
+}
+
+function labMaterials({plan}) {
+  const reportFile = plan.epoch === null ? pending() : formatEpoch(plan.epoch);
+  const reportedScore = plan.accuracy === null ? notFilled() : plan.accuracy + "%";
+  return [
+    caseRecord("table", ["训练记录", "Run log"], ["图像分类 · 训练记录.xlsx", "Image classification · Training log"],
+      ["表中每一行对应折线图上的一次保存记录。比较同一列，就能看出最后两轮的变化。", "Each row is a saved model on the chart. Read down each column to compare the last two checkpoints."],
+      () => caseTable([["轮次", "Epoch"], ["训练准确率", "Training"], ["验证准确率", "Validation"]],
+        checkpoints.map(row => [row.epoch, row.training + "%", row.validation + "%"]))),
+    caseRecord("book", ["作业要求", "Brief"], ["图像分类实验 · 作业要求", "Image classification · Assignment"],
+      ["查看作业指定的选模指标，确认周报中需要比较哪两次记录。", "Check which metric decides the model and which two records to compare in the report."],
+      () => overview([
+        [["提交文件", "Submit"], ["一个模型文件和一份实验周报", "One model file and a lab report"]],
+        [["选择依据", "Criterion"], ["验证准确率最高", "Highest validation accuracy"]],
+        [["填写分数", "Score"], ["所选模型的验证准确率", "Selected model’s validation score"]],
+        [["变化区间", "Compare"], lastInterval()]
+      ])),
+    caseRecord("folder", ["模型文件", "Models"], ["图像分类 / 保存的模型", "Image classification / Models"],
+      ["每个文件名末尾的数字代表训练轮次。对照训练记录检查选中的文件。", "The number in each filename is the training epoch. Match your file to the training log."],
+      () => block("ul", "sample-files model-files",
+        ...checkpoints.map(({epoch}) => {
+          const row = asFile("layers", formatEpoch(epoch), plan.epoch === epoch ? ["已选中", "Selected"] : epochName(epoch));
+          if (plan.epoch === epoch) row.querySelector("small").className = "file-selected";
+          return row;
+        })), true),
+    caseRecord("note", ["实验周报", "Report"], ["图像分类实验周报.docx", "Image classification report.docx"],
+      ["周报按你的选择填写。对照原始记录检查模型、分数和曲线变化是否一致。", "The report reflects your choices. Check the file, score and trend against the original log."],
+      () => overview([
+        [["模型文件", "Model"], reportFile],
+        [["验证准确率", "Validation"], reportedScore],
+        [["观察区间", "Interval"], lastInterval()],
+        [["曲线变化", "Trend"], plan.trend ? trends[plan.trend] : notFilled()]
+      ]), true)
+  ];
+}
+
+// Only presence flags are simulated. No identity values are stored in the paper.
+function blindMaterials({plan}) {
+  const {edition, remove, share} = plan;
+  const paper = ["校园声景观察.docx", "Soundscape study.docx"];
+  const review = ["校园声景观察_送审.docx", "Soundscape review.docx"];
+  const chosen = edition === "new" ? review : paper;
+  const flag = id => remove.includes(id) ? ["已移除", "Removed"] : ["保留", "Present"];
+  function paperFiles() {
+    const files = [asFile("note", paper, edition === "overwrite" ?
+      ["原稿已覆盖", "Overwritten"] : ["原稿", "Original"])];
+    if (edition === "new") files.push(asFile("note", review, ["送审副本", "Review copy"]));
+    return block("ul", "sample-files submission-files", ...files);
+  }
+  const recipients = {link: ["持有链接的任何人", "Anyone with the link"],
+    edit: ["评审组", "Reviewer group"], read: ["评审组", "Reviewer group"]};
+  return [
+    caseRecord("notice", ["送审要求", "Rules"], ["课程论文 · 匿名评审说明", "Course paper · Review guidelines"],
+      ["先看送审要求，再检查原稿、文件属性和共享范围。示例不会显示任何真实身份。", "Check these requirements against the file, its properties and the sharing settings. No real identities appear."],
+      () => overview([
+        [["原稿", "Original"], ["保留可编辑版本", "Keep an editable original"]],
+        [["送审内容", "Content"], ["保留摘要和正文", "Keep the abstract and main text"]],
+        [["匿名范围", "Anonymity"], ["首页和文件属性均不含作者信息", "No author details on the page or in file properties"]],
+        [["访问限制", "Access"], ["仅评审组可读，不可编辑", "Reviewer group only, view access"]]
+      ])),
+    caseRecord("folder", ["论文文件", "Files"], ["课程论文 / 送审材料", "Course paper / Review files"],
+      ["原稿是可编辑的文档。选择另存或覆盖后，核对文件夹中还剩哪些版本。", "Check which files remain after saving a copy or overwriting the editable original."],
+      paperFiles, true),
+    caseRecord("note", ["文档检查", "Inspection"], edition ? chosen : ["送审预览 · 文档检查", "Review preview · File check"],
+      ["原稿的首页和文件属性都含作者标记。这里显示你的处理结果，只记录标记是否存在。", "The original has author markers on the first page and in its properties. This preview shows only whether those markers remain."],
+      () => overview([
+        [["首页署名", "Byline"], flag("byline")],
+        [["论文摘要", "Abstract"], flag("abstract")],
+        [["论文正文", "Main text"], ["保留", "Present"]],
+        [["属性中的作者", "Author field"], flag("author")]
+      ]), true),
+    caseRecord("cloud", ["共享权限", "Sharing"], ["云盘 · 论文送审权限", "Cloud drive · Review access"],
+      ["核对共享对象和权限级别。这里只预览推演中的选择，不会创建真实链接。", "Check who can access the file and what they can do. This preview creates no link."],
+      () => overview([
+        [["送审文件", "File"], edition ? chosen : pending()],
+        [["共享对象", "Audience"], share ? recipients[share] : ["未共享", "Private"]],
+        [["访问权限", "Access"], !share ? "—" : share === "edit" ? ["可编辑", "Can edit"] : ["只读", "View only"]],
+        [["链接访问", "Link access"], share === "link" ? ["已开启", "Enabled"] : ["已关闭", "Disabled"]]
+      ]), true)
+  ];
+}
+
+const taskMaterials = {schedule: scheduleMaterials, claim: claimMaterials, lab: labMaterials, blind: blindMaterials};
+function materialsFor(taskKey) {
+  return taskMaterials[taskKey](runs.get(taskKey)).map(item => ({...item, taskKey}));
+}
+function matchesInApps(app) {
+  return keys.flatMap(materialsFor).filter(item => item.app === app);
+}
+
+
+// The same record can be opened by task (all its apps) or by app (all its tasks).
+const recordDeck = get(".record-deck");
+const materialButton = get("#open-materials");
+const appShortNames = {
+  cap: "Academic", pin: "Maps", chat: "Chat", note: "Docs", calendar: "Calendar",
+  message: "Email", pdf: "PDF", columns: "Portal", table: "Sheets", wallet: "Finance",
+  book: "Catalog", folder: "Files", notice: "Notices", cloud: "Drive"
+};
+
+function previewSource(key) {
+  return key === "journal" ? chooseText("CCF 目录", "CCF directory") : chooseText("合成数据", "Synthetic data");
+}
+
+function openLinkedCase(id) {
+  appWindow.close();
+  const index = keys.indexOf(id);
+  openCase(index);
+  const hash = "#case-" + id;
+  if (location.hash !== hash) location.hash = hash;
+  tabs[index].focus({preventScroll: true});
+  get("#demo").scrollIntoView({block: "start", behavior: "instant"});
+  queueNav();
+}
+
+function recordExplanation(item, fromTask) {
+  const info = node("div", "record-use");
+  if (!item.taskKey) {
+    info.append(block("h4", "", iconFor("bulb"), node("span", "", ["可以用来做什么", "How it helps"])));
+  } else {
+    info.classList.add("linked-use");
+    const kind = item.live ? working() : chooseText("原始资料", "Source");
+    const label = fromTask ? appName(item.app) : caseName(item.taskKey);
+    const heading = block("h4", "", iconFor(item.app), node("span", "", label + " · " + kind));
+    const back = block("button", "record-to-case", node("span", "",
+      fromTask ? ["返回推演", "Back to task"] : ["进入推演", "Try task"]), iconFor("arrow"));
+    back.type = "button";
+    back.addEventListener("click", () => fromTask ? appWindow.close() : openLinkedCase(item.taskKey));
+    info.append(block("div", "linked-head", heading, back));
+  }
+  info.append(node("p", "record-purpose", item.use));
+  return info;
+}
+
+function renderRecord(item, index, fromTask) {
   const title = node("h3", "record-title", item.title);
   title.id = "record-title-" + index;
-  if (key === "journal") title.lang = "en";
-  const view = sampleView(key, item.data, index);
+  if (item.app === "journal") title.lang = "en";
+  const view = item.taskKey ? item.paint() : sampleView(item.app, item.data, item.originalIndex);
   const table = view.querySelector("table");
   if (table) table.setAttribute("aria-labelledby", title.id);
+  const tag = item.taskKey ? localize(item.label) : item.tag;
   const record = block("div", "window-record",
-    block("div", "record-heading", node("p", "record-tag", item.tag), title),
+    block("div", "record-heading", node("p", "record-tag", tag), title),
     block("div", "record-sheet", view),
-    block("div", "record-use",
-      block("h4", "", iconFor("bulb"), node("span", "", ["可以用来做什么", "How it helps"])),
-      node("p", "record-purpose", item.use)));
+    recordExplanation(item, fromTask));
   record.id = "app-record-" + index;
+  record.dataset.recordApp = item.app;
+  if (item.taskKey) record.dataset.taskRecord = item.taskKey;
   return record;
 }
 
-function launchPreview() {
-  const key = appSets[group][picked[group]].dataset.app;
-  const {section, entries} = appExamples[key];
-  write("#window-title", get("#app-title").textContent);
-  write("#shelf-title", localize(section));
-  get(".window-emblem").replaceChildren(iconFor(key));
-  appWindow.dataset.appKey = key;
-  const illustration = appArt.find(image => image.dataset.art === key).cloneNode();
-  illustration.removeAttribute("data-art");
-  illustration.hidden = false;
-  get(".shelf-art").replaceChildren(illustration);
+function showRecordBook(key, trigger) {
+  const fromTask = key === null;
+  const linked = fromTask ? materialsFor(current) : matchesInApps(key);
+  const existing = fromTask ? [] : appExamples[key].entries.map((item, originalIndex) =>
+    ({...item, app: key, originalIndex}));
+  const entries = [...linked, ...existing];
+  write("#window-title", fromTask ? caseName(current) : appName(key));
+  if (fromTask) get("#window-title").append(node("span", "window-kind", [" · 应用资料", " · Records"]));
+  write("#window-badge", previewSource(key));
+  write("#shelf-title", fromTask ? chooseText("本题应用", "Apps in this task") :
+    linked.length ? chooseText("任务资料与示例", "Task records & examples") : localize(appExamples[key].section));
+  appWindow.dataset.mode = fromTask ? "task" : "app";
+  appWindow.dataset.count = entries.length;
 
-  const records = entries.map((item, i) => renderRecord(key, item, i));
-  const buttons = entries.map(({label, tag}, index) => {
+  const records = entries.map((item, i) => renderRecord(item, i, fromTask));
+  const buttons = entries.map((item, i) => {
+    const label = !item.taskKey ? item.label : fromTask ?
+      chooseText(appName(item.app), appShortNames[item.app]) : caseName(item.taskKey);
+    const tag = item.taskKey ? localize(item.label) : localize(item.tag);
     const button = block("button", "record-option",
       block("span", "", node("strong", "", label), node("small", "", tag)), iconFor("arrow"));
     button.type = "button";
-    button.setAttribute("aria-controls", records[index].id);
+    button.setAttribute("aria-controls", records[i].id);
+    if (item.taskKey) {
+      button.dataset.taskRecord = item.taskKey;
+      button.dataset.recordApp = item.app;
+      const full = fromTask ? appName(item.app) : caseName(item.taskKey);
+      button.setAttribute("aria-label", localize(label) + (full === label ? "" : ", " + full) + " · " + tag);
+      if (fromTask) button.prepend(iconFor(item.app));
+    }
     return button;
   });
   function selectRecord(index) {
@@ -1161,17 +1449,28 @@ function launchPreview() {
       button.setAttribute("aria-pressed", String(i === index));
       records[i].setAttribute("aria-hidden", String(i !== index));
     });
+    const app = entries[index].app;
+    appWindow.dataset.appKey = app;
+    get(".window-emblem").replaceChildren(iconFor(app));
+    const illustration = appArt.find(image => image.dataset.art === app).cloneNode();
+    illustration.removeAttribute("data-art");
+    illustration.hidden = false;
+    get(".shelf-art").replaceChildren(illustration);
   }
   keysForList(buttons, selectRecord);
-  selectRecord(0);
+  // Reopen the current task's record first, without reordering the other tabs.
+  const active = fromTask ? 0 : Math.max(0, linked.findIndex(item => item.taskKey === current));
+  selectRecord(active);
   recordList.replaceChildren(...buttons);
   recordDeck.replaceChildren(...records);
-  openApp.focus({ preventScroll: true });
+  trigger.focus({preventScroll: true});
   appWindow.showModal();
   appWindow.scrollTop = 0;
 }
 
-openApp.addEventListener("click", launchPreview);
+openApp.addEventListener("click", () => showRecordBook(appSets[group][picked[group]].dataset.app, openApp));
+materialButton.addEventListener("click", () => showRecordBook(null, materialButton));
+
 get(".window-close").addEventListener("click", () => appWindow.close());
 appWindow.addEventListener("click", event => {
   if (event.target !== appWindow) return;

@@ -870,7 +870,14 @@
           <h2 id="demo-title">四道校园委托</h2>
         </div>
         <div class="chapter-summary">
-          <p class="example-prompt"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span data-en="Fictional cases. Simulated actions only.">合成案例，操作只在本页模拟。</span></p>
+          <div class="task-tools">
+            <p class="example-prompt"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span data-en="Simulated tasks only.">合成案例，仅作模拟。</span></p>
+            <button id="open-materials" type="button" aria-haspopup="dialog" aria-controls="app-window">
+              <svg class="icon" aria-hidden="true"><use href="#folder"/></svg>
+              <span data-en="View app records">查看应用资料</span>
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+          </div>
           <p class="instruction" id="ability"></p>
         </div>
       </div>
@@ -955,15 +962,15 @@
               <dl id="evidence">
                 <div>
                   <dt><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span data-en="Timetable">课表</span></dt>
-                  <dd><span data-en="Friday’s lab is now">周五实验课改到</span> <span class="keep">14:00–15:00<span data-en=".">。</span></span></dd>
+                  <dd><span data-en="Friday’s lab is now">周五实验课改到</span> <span class="keep"><span id="lab-period">14:00–15:00</span><span data-en=".">。</span></span></dd>
                 </div>
                 <div>
                   <dt><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span data-en="Map">地图</span></dt>
-                  <dd><span class="zh">实验楼到<span class="keep">研讨室 B</span>，步行<span class="keep"> 15 分钟。</span></span><span class="en" lang="en">Room B is a 15-minute walk from the lab.</span></dd>
+                  <dd><span class="zh">实验楼到<span class="keep">研讨室 B</span>，步行<span class="keep"> <span id="walk-minutes">15</span> 分钟。</span></span><span class="en" lang="en">Room B is a <span id="walk-minutes-en">15</span>-minute walk from the lab.</span></dd>
                 </div>
                 <div>
                   <dt><svg class="icon" aria-hidden="true"><use href="#chat"/></svg><span data-en="Group chat">群聊</span></dt>
-                  <dd data-en="“I have to leave by 17:00.”">“我最晚 17:00 就得走。”</dd>
+                  <dd id="group-departure">“我最晚 17:00 就得走。”</dd>
                 </div>
               </dl>
               <figure class="day-strip" aria-labelledby="day-caption" role="img">
@@ -1003,7 +1010,7 @@
                   <li><span data-en="Hotel bill">住宿发票</span><small data-en="One night">共一晚</small><b>¥240</b></li>
                 </ul>
               </div>
-              <p class="case-rule"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span data-en="Use original receipts, deduct refunds and cap lodging at ¥200 a night.">按原件入账，扣除退款。每晚住宿限报 200 元。</span></p>
+              <p class="case-rule"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span id="expense-rule">按原件入账，扣除退款。每晚住宿限报 200 元。</span></p>
             </div>
             <div class="clues" data-clues="lab" hidden>
               <p class="request">
@@ -1140,7 +1147,7 @@
           </div>
           <div class="chapter-summary">
             <p data-en="Each task uses a selection of the 24 apps.">工作空间有 24 个应用，按任务需要启用。</p>
-            <p class="instruction" data-en="Select “Open app” to explore examples and uses.">点「应用入口」，看示例和用途。</p>
+            <p class="instruction" data-en="Open an app to see task records and other examples.">点「应用入口」，查看推演资料和其他示例。</p>
           </div>
         </div>
         <div class="atlas-layout">
@@ -1179,13 +1186,13 @@
                 <button type="button" class="app-entry" data-app="note" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#note"/></svg>
                   <span class="app-name" data-en="Documents">文档</span>
-                  <span class="purpose" hidden data-en="Edit text and check the layout of paragraphs and pages.">编辑正文，检查段落和页面的排版。</span>
+                  <span class="purpose" hidden data-en="Edit drafts and check bylines and file properties.">编辑文稿，检查署名和文件属性。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="table" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#table"/></svg>
                   <span class="app-name" data-en="Spreadsheets">电子表格</span>
-                  <span class="purpose" hidden data-en="Organize data in rows and columns and check the entries.">整理行列中的数据，核对表格记录。</span>
+                  <span class="purpose" hidden data-en="Compare experiment results and check expense totals.">汇总费用明细，比较各轮实验数据。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="slides" disabled>
@@ -1203,7 +1210,7 @@
                 <button type="button" class="app-entry" data-app="cloud" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#cloud"/></svg>
                   <span class="app-name" data-en="Cloud drive">云盘</span>
-                  <span class="purpose" hidden data-en="Locate files in cloud storage and check their versions.">查找存放在云端的文件，核对保存的版本。</span>
+                  <span class="purpose" hidden data-en="Check file versions and who can view or edit them.">核对文件版本、共享对象和读写权限。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
@@ -1212,7 +1219,7 @@
                 <button type="button" class="app-entry" data-app="message" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#message"/></svg>
                   <span class="app-name" data-en="Email">邮件</span>
-                  <span class="purpose" hidden data-en="Read earlier correspondence and check notices and attachments.">回看往来信件，核对通知和附件。</span>
+                  <span class="purpose" hidden data-en="Check notices, attachments and unsent drafts.">查看通知和附件，核对待发送的草稿。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="chat" disabled>
@@ -1230,7 +1237,7 @@
                 <button type="button" class="app-entry" data-app="pin" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>
                   <span class="app-name" data-en="Maps">地图</span>
-                  <span class="purpose" hidden data-en="Look up a place and check the venue for an event.">查找地点信息，确认活动场所。</span>
+                  <span class="purpose" hidden data-en="Find a venue and check the walking time.">查找活动地点，确认步行路线和用时。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
@@ -1257,7 +1264,7 @@
                 <button type="button" class="app-entry" data-app="notice" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#notice"/></svg>
                   <span class="app-name" data-en="Academic notices">教务通知</span>
-                  <span class="purpose" hidden data-en="Check academic announcements for schedule changes.">从教学公告中确认安排和变动。</span>
+                  <span class="purpose" hidden data-en="Check schedule changes and submission rules.">查阅教学安排和论文送审要求。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
@@ -1272,7 +1279,7 @@
                 <button type="button" class="app-entry" data-app="cap" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#cap"/></svg>
                   <span class="app-name" data-en="Academic system">教务系统</span>
-                  <span class="purpose" hidden data-en="Review academic records and check course information.">查阅学业记录，核对课程相关信息。</span>
+                  <span class="purpose" hidden data-en="Check course records and timetable changes.">查阅课表和学业记录，核对调课信息。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="atom" disabled>
@@ -1317,7 +1324,7 @@
                 <button type="button" class="app-entry" data-app="wallet" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#wallet"/></svg>
                   <span class="app-name" data-en="Finance">财务系统</span>
-                  <span class="purpose" hidden data-en="Check fees against the relevant records.">查看费用信息，核对相关记录。</span>
+                  <span class="purpose" hidden data-en="Compare claim amounts with expense records.">查看收支，核对报销申请和费用明细。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="case" disabled>
@@ -1333,6 +1340,7 @@
                 <div class="card-top">
                   <span class="app-glyph" aria-hidden="true"></span>
                   <span id="group-name"></span>
+                  <span class="app-links" hidden><svg class="icon" aria-hidden="true"><use href="#folder"/></svg><span></span></span>
                   <span class="holes" aria-hidden="true"></span>
                 </div>
                 <div class="card-content">
