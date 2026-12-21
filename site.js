@@ -817,9 +817,8 @@ const atlas = get(".atlas-layout");
 const groups = all(".groups button");
 const clusters = all(".cluster");
 const appSets = clusters.map(cluster => Array.from(cluster.querySelectorAll(".app-entry")));
-const appsByKey = new Map();
 const picked = clusters.map(() => 0);
-const related = all(".connections-list button");
+const openApp = get(".app-launch");
 const details = get(".app-detail");
 const appArt = all(".engraving img[data-art]");
 let group = 0;
@@ -836,7 +835,6 @@ function renderAtlas() {
   const entries = appSets[group];
   const index = picked[group];
   const focused = entries[index];
-  const connections = focused.dataset.related.split(" ");
 
   atlas.dataset.group = clusters[group].id;
   groups.forEach((button, i) => {
@@ -851,11 +849,11 @@ function renderAtlas() {
   write("#group-name", clusters[group].getAttribute("aria-label"));
   write("#app-title", focused.querySelector(".app-name").textContent);
   write("#app-use", focused.querySelector(".purpose").textContent);
-  related.forEach((button, i) => {
-    const target = appsByKey.get(connections[i]);
-    button.dataset.target = connections[i];
-    button.textContent = target.entry.querySelector(".app-name").textContent;
-  });
+  const title = get("#app-title").textContent;
+  openApp.setAttribute("aria-label", chooseText(
+    "应用入口，打开" + title + "的合成示例，只读预览",
+    "Open app, " + title + ", read-only synthetic examples"
+  ));
 }
 
 function selectApp(setIndex, index, anchor) {
@@ -873,16 +871,313 @@ function selectApp(setIndex, index, anchor) {
 appSets.forEach((entries, setIndex) => {
   entries.forEach((entry, index) => {
     entry.disabled = false;
-    appsByKey.set(entry.dataset.app, { entry, setIndex, index });
   });
   keysForList(entries, i => selectApp(setIndex, i, entries[i]));
 });
 keysForList(groups, i => selectApp(i, picked[i], groups[i]));
-related.forEach(button => {
-  button.addEventListener("click", () => {
-    const target = appsByKey.get(button.dataset.target);
-    selectApp(target.setIndex, target.index, get(".app-list"));
+// Only hand-written synthetic records are shipped with the site. See app-examples.json.
+const appExamples = /* app-examples:start */{
+  "folder": {"section":["本地目录","Folders"],"entries":[{"label":["项目资料","Project"],"tag":["3 个文件","3 files"],"title":["声音地图 / 项目资料","Sound map / Project"],"use":["根据扩展名找到可编辑的采集表，继续整理各点位的录音数量。","Use the extension to find the editable sound log and update the totals for each site."],"data":{"files":[["note",["采集说明.docx","Recording guide.docx"],"24 KB"],["table",["环境声记录.xlsx","Sound log.xlsx"],"36 KB"],["slides",["展示方案.pptx","Exhibit plan.pptx"],"2.8 MB"]]}},{"label":["原始录音","Audio"],"tag":["3 段音频","3 recordings"],"title":["声音地图 / 原始录音","Sound map / Audio"],"use":["按地点和录音时段配对文件，给地图上的三个听音点匹配原声。","Match the place and time in each filename to its listening point on the map."],"data":{"files":[["audio",["湖畔_晨间.wav","Lake_morning.wav"],"8.2 MB"],["audio",["前庭_午间.wav","Courtyard_noon.wav"],"7.6 MB"],["audio",["北门_傍晚.wav","Gate_evening.wav"],"9.4 MB"]]}},{"label":["提交材料","Final files"],"tag":["3 个文件","3 files"],"title":["声音地图 / 提交材料","Sound map / Final files"],"use":["提交前核对三件材料是否齐全，避免把可编辑的工作底稿一并交出去。","Check the three deliverables and keep editable drafts out of the submission."],"data":{"files":[["pdf",["展览手册.pdf","Exhibition guide.pdf"],"1.2 MB"],["picture",["听音点分布图.png","Listening points.png"],"940 KB"],["audio",["声音集锦.mp3","Highlights.mp3"],"3.4 MB"]]}}]},
+  "note": {"section":["最近文档","Recent documents"],"entries":[{"label":["采集说明","Field guide"],"tag":["说明文档 · 第 3 版","Guide · Version 3"],"title":["采集说明.docx","Recording guide.docx"],"use":["把采集规范写进操作说明，避免各组录音时长和命名方式不一致。","Give each recording team the same duration and naming convention."],"data":{"kicker":["校园声音地图 · 现场手册","Campus sound map · Field manual"],"heading":["录音前的准备","Before recording"],"body":["每段采集 30 秒。先试听 5 秒，确认没有清晰的人声，再开始录音。","Record a 30-second clip. Listen for five seconds first and make sure no speech is audible."],"callout":["文件名用「地点_时段」，原件保留为 WAV。","Name files place_time and keep the WAV original."]}},{"label":["展览导语","Intro"],"tag":["展板文案 · 草稿","Panel text · Draft"],"title":["展览导语.docx","Exhibit introduction.docx"],"use":["把长篇项目介绍改成适合展板阅读的短段落，并保留参观顺序。","Turn a long project description into a short panel that still gives the route."],"data":{"kicker":["校园声音地图 · 展板稿","Campus sound map · Panel draft"],"heading":["闭上眼睛，校园有多大？","How big does campus sound?"],"body":["从湖边的第一声鸟鸣，到北门最后一班车。三处听音点，收进了校园的一天。","From the first birdsong at the lake to the last bus at North Gate, three stops capture a day on campus."],"callout":["参观顺序：湖畔 → 前庭 → 北门。","Listen in order: Lake → Courtyard → North Gate."]}},{"label":["讨论纪要","Minutes"],"tag":["小组会议 · 周三","Team meeting · Wed"],"title":["布展讨论纪要.docx","Setup notes.docx"],"use":["从纪要里提取分工和截止时间，整理成待办清单。","Turn the assignments and deadlines in the minutes into a to-do list."],"data":{"kicker":["声音地图小组 · 第八周","Sound map team · Week 8"],"heading":["本次确定的两件事","Two decisions"],"body":["展板组周四中午前交印刷稿。音频组周五上午测试三副耳机，另备一副备用耳机。","The panel team will send the artwork by Thursday noon. The audio team will test three headsets on Friday morning and bring one spare."],"callout":["周五 14:00 在回声展厅集合。","Meet at Echo Hall at 14:00 on Friday."]}}]},
+  "table": {"section":["工作表","Worksheets"],"entries":[{"label":["采集统计","Clips"],"tag":["环境声记录.xlsx","Sound log.xlsx"],"title":["各点位采集统计","Recordings by location"],"use":["按点位比较采集数和可用数，找出需要补录的地方。北门还缺 3 段。","Compare recorded and usable clips. Three North Gate clips need to be recorded again."],"data":{"head":[["点位","Site"],["采集数","Recorded"],["可用数","Usable"]],"rows":[[["湖畔","Lake"],12,11],[["前庭","Courtyard"],9,8],[["北门","North Gate"],8,5]]}},{"label":["设备清单","Gear"],"tag":["布展准备.xlsx","Setup.xlsx"],"title":["器材需求与库存","Equipment and stock"],"use":["逐项对照库存。耳机还缺 1 副，多出的支架用不上。","Compare quantities by item. The team is one headset short and has one extra stand."],"data":{"head":[["器材","Item"],["需求","Needed"],["库存","In stock"]],"rows":[[["耳机","Headsets"],4,3],[["支架","Stands"],3,4],[["播放器","Players"],3,3]]}},{"label":["展览预算","Budget"],"tag":["经费测算.xlsx","Budget.xlsx"],"title":["布展费用（元）","Exhibit costs (CNY)"],"use":["核对实际支出是否超出预算，并定位节省经费的项目。","Check actual spending against the budget and identify where the savings came from."],"data":{"head":[["项目","Item"],["预算","Budget"],["实付","Paid"]],"rows":[[["展板","Panels"],120,108],[["贴纸","Stickers"],40,36],[["线材","Cables"],60,48]]}}]},
+  "slides": {"section":["幻灯片","Slides"],"entries":[{"label":["项目封面","Cover"],"tag":["展示方案 · 01","Exhibit plan · 01"],"title":["展示方案.pptx","Exhibit plan.pptx"],"use":["在封面交代项目主题，让听众知道会听到哪些声音。","Introduce the project and give the audience a sense of the sounds to come."],"data":{"headline":["听见校园的一天","A day in sound"],"copy":["从湖畔到北门，沿着声音走一遍校园。","Walk from the lake to North Gate by ear."],"visual":"wave"}},{"label":["采集成果","Results"],"tag":["展示方案 · 02","Exhibit plan · 02"],"title":["展示方案.pptx","Exhibit plan.pptx"],"use":["把表格中的可用数做成对比图，避免把录下的 29 段都算进展览。","Chart usable clips only. The exhibition does not include all 29 recordings."],"data":{"headline":["24 段可用录音","24 usable clips"],"copy":["三个采集点的试听结果","Clips that passed the listening check"],"visual":"chart"}},{"label":["参观路线","Route"],"tag":["展示方案 · 03","Exhibit plan · 03"],"title":["展示方案.pptx","Exhibit plan.pptx"],"use":["调整三站的先后顺序，让讲解与观众实际听到的内容一致。","Arrange the three stops in the same sequence as the audio tour."],"data":{"headline":["从早到晚，三站听完","Three stops from dawn to dusk"],"copy":["按采集时段依次播放","Play the sounds in time order."],"visual":"sequence"}}]},
+  "pdf": {"section":["手册目录","Guide pages"],"entries":[{"label":["作品提交","Delivery"],"tag":["展览手册 · 第 1 页","Guide · Page 1"],"title":["展览手册.pdf","Exhibition guide.pdf"],"use":["按清单核对最终交付的文件格式和数量。","Check the number and file formats of the final deliverables."],"data":{"kicker":"01  /  03","heading":["提交清单","Submission checklist"],"body":["每组提交一份 PDF 手册、一张 PNG 点位图和一段 MP3 声音集锦。","Each team submits a PDF guide, a PNG location map and an MP3 of the highlights."],"callout":["周四 12:00 截止，原始录音留在本地。","Due Thursday at noon. Keep source recordings locally."]}},{"label":["展板规格","Panels"],"tag":["展览手册 · 第 2 页","Guide · Page 2"],"title":["展览手册.pdf","Exhibition guide.pdf"],"use":["导出印刷稿前，核实尺寸、方向和页边距。","Check size, orientation and margins before exporting the print file."],"data":{"kicker":"02  /  03","heading":["展板尺寸","Panel dimensions"],"body":["每组使用一张竖版展板。成品宽 60 厘米、高 90 厘米，四周各留 2 厘米安全边距。","Use one portrait panel, 60 cm wide and 90 cm high, with 2 cm margins on every side."],"callout":["文字和图表放在 56 × 86 厘米范围内。","Keep text and figures within 56 × 86 cm."]}},{"label":["活动安排","Schedule"],"tag":["展览手册 · 第 3 页","Guide · Page 3"],"title":["展览手册.pdf","Exhibition guide.pdf"],"use":["区分布展和开放的日期，避免把工作人员的集合时间写进观众邀请函。","Distinguish setup from public hours when drafting an invitation."],"data":{"kicker":"03  /  03","heading":["回声展厅开放安排","Echo Hall opening hours"],"body":["周五 14:00–16:00 仅供参展组布置设备。周六 09:30–16:00 向观众开放。","Friday 14:00–16:00 is for setup only. Visitors are welcome on Saturday from 09:30 to 16:00."],"callout":["观众从展厅南门进入。","Visitors enter through the south door."]}}]},
+  "cloud": {"section":["共享文件","Shared files"],"entries":[{"label":["展览手册","Guide"],"tag":"PDF · 1.2 MB","title":["展览手册.pdf","Exhibition guide.pdf"],"use":["找到已修正入口的定稿，核对观众只能查看，不能改写。","Find the corrected guide and verify that visitors have view-only access."],"data":{"access":["参观者 · 只读","Visitors · View only"],"history":[["v3",["周四 11:40","Thu 11:40"],["入口改为南门","Changed entrance to south door"]],["v2",["周三 16:10","Wed 16:10"],["补充布展时段","Added setup times"]],["v1",["周二 09:20","Tue 09:20"],["初稿","First draft"]]]}},{"label":["点位图","Site map"],"tag":"PNG · 940 KB","title":["听音点分布图.png","Listening points.png"],"use":["从版本记录查出哪一版补上了北门点位。","Identify the revision that added North Gate to the map."],"data":{"access":["展板组 · 可编辑","Panel team · Can edit"],"history":[["v3",["周四 10:15","Thu 10:15"],["加大图例字号","Enlarged map key"]],["v2",["周三 14:30","Wed 14:30"],["新增北门点位","Added North Gate"]],["v1",["周三 10:00","Wed 10:00"],["湖畔与前庭","Lake and courtyard"]]]}},{"label":["声音集锦","Audio mix"],"tag":"MP3 · 3.4 MB","title":["声音集锦.mp3","Highlights.mp3"],"use":["检查用于公开播放的版本是否已去掉含人声的片段。","Check that the public mix excludes clips containing speech."],"data":{"access":["播放组 · 只读","Playback team · View only"],"history":[["v3",["周四 10:50","Thu 10:50"],["统一响度","Balanced volume"]],["v2",["周四 09:10","Thu 09:10"],["去除人声片段","Removed clips with speech"]],["v1",["周三 15:30","Wed 15:30"],["三站初剪","First cut of all three stops"]]]}}]},
+  "message": {"section":["收件箱","Inbox"],"entries":[{"label":["场地确认","Venue"],"tag":["周三 09:20","Wed 09:20"],"title":["回声展厅预约已确认","Echo Hall booking confirmed"],"use":["把布展时间记入日历，再用附件里的平面图给观众指路。","Save the setup slot and use the plan to direct visitors."],"data":{"from":["场地服务台","Venue desk"],"to":["声音地图小组","Sound map team"],"body":["周五 14:00–16:00 可进场布展。周六 09:30 起接待观众，请从展厅南门进入。附件中已标出入口和电源位置。","Set up on Friday from 14:00 to 16:00. Visitors can enter through the south door from 09:30 on Saturday. The plan marks the entrance and power outlets."],"attachment":["展厅平面图.pdf · 820 KB","Hall plan.pdf · 820 KB"]}},{"label":["器材借用","Loan"],"tag":["周四 09:05","Thu 09:05"],"title":["备用耳机可以领取了","Spare headset ready for pickup"],"use":["从回信确认能借到几副耳机，再核对设备清单上的缺口。","Check the loan quantity against the shortfall on the equipment list."],"data":{"from":["器材室","Equipment office"],"to":["音频组","Audio team"],"body":["已为你们留出 1 副耳机。请在周五 09:00–10:00 到器材室东窗领取，周一中午前归还。","One headset is reserved. Pick it up at the east counter on Friday between 09:00 and 10:00. Return it by noon on Monday."],"attachment":["借用回执.pdf · 96 KB","Loan receipt.pdf · 96 KB"]}},{"label":["志愿排班","Shifts"],"tag":["周五 16:30","Fri 16:30"],"title":["周六讲解岗分两班","Saturday guide shifts"],"use":["核对交接时间，给下一班留出清点设备的时间。","Find the handover window and allow time for the next team to count the gear."],"data":{"from":["展览志愿组","Exhibition volunteers"],"to":["讲解岗","Floor guides"],"body":["早班 09:15–13:00，午班 12:45–16:15。两个班次请在服务台当面交接耳机和展览手册。","Morning shift 09:15–13:00. Afternoon shift 12:45–16:15. Hand over the headsets and guides in person at the welcome desk."],"attachment":["讲解排班.xlsx · 18 KB","Guide rota.xlsx · 18 KB"]}}]},
+  "chat": {"section":["最近会话","Recent chats"],"entries":[{"label":["展板组","Panels"],"tag":["周四 · 3 条消息","Thu · 3 messages"],"title":["展板组 · 送印前确认","Panel team · Print check"],"use":["顺着对话找出最后确认的文件版本，用 v3 替换旧稿。","Follow the conversation to find the final file. Replace the old copy with v3."],"data":{"messages":[[["设计岗","Design"],"11:32",["手册第二版可以送印了吗？","Can we print the second version of the guide?"]],[["场地岗","Venue"],"11:36",["先等等，入口改到南门了。","Hold on. The entrance has moved to the south door."]],[["设计岗","Design"],"11:41",["已更新到云盘，请送印第三版。","Updated in the shared drive. Please print v3."]]]}},{"label":["音频组","Audio"],"tag":["周四 · 3 条消息","Thu · 3 messages"],"title":["音频组 · 试听地点","Audio team · Listening room"],"use":["分清提议和已确认的场地，把明天的集合地点改到录音棚。","Check the latest plan and move the meeting to the studio."],"data":{"messages":[[["试听岗","Listening"],"15:20",["明早十点在前庭试耳机？","Test headsets in the courtyard at ten tomorrow?"]],[["器材岗","Gear"],"15:22",["外面太吵，录音棚那时有空。","Too noisy. The studio is free."]],[["试听岗","Listening"],"15:24",["订好了，明早十点在录音棚见。","Booked. See you at ten tomorrow in the studio."]]]}},{"label":["讲解岗","Guides"],"tag":["周五 · 3 条消息","Fri · 3 messages"],"title":["讲解岗 · 手册补印","Guides · Extra copies"],"use":["把需求量和库存对上，确定实际还需要补印多少份。","Compare the target with the stock to determine how many copies to reprint."],"data":{"messages":[[["服务台","Welcome desk"],"16:40",["明天开门前要备齐 80 份手册。","We need 80 guides before we open tomorrow."]],[["物料岗","Supplies"],"16:42",["刚点过，箱子里还有 56 份。","Just counted 56 in the box."]],[["服务台","Welcome desk"],"16:44",["那我去补印 24 份，明早带来。","I’ll print 24 more and bring them in the morning."]]]}}]},
+  "calendar": {"section":["第八周","Week 8"],"entries":[{"label":["周四","Thu"],"tag":["3 项日程","3 events"],"title":["周四 · 材料提交","Thursday · Submission"],"use":["两项日程重叠了 15 分钟。把讨论顺延到 11:30，仍能在中午前提交文件。","Resolve the 15-minute overlap by moving the meeting to 11:30. There’s still time to submit by noon."],"data":{"events":[["11:00–11:30",["展板送印","Send panels to print"],["图文中心","Print center"]],["11:15–11:30",["小组讨论","Team meeting"],["线上","Online"]],["11:50–12:00",["提交三份文件","Submit three files"],["云盘","Cloud drive"]]]}},{"label":["周五","Fri"],"tag":["3 项日程","3 events"],"title":["周五 · 器材与布展","Friday · Setup"],"use":["找出试听结束到布展开始之间的空档，安排午餐和设备搬运。","Use the gap between the listening check and setup for lunch and moving equipment."],"data":{"events":[["09:00–09:20",["领取备用耳机","Collect spare headset"],["器材室","Equipment office"]],["10:00–11:00",["试听录音","Sound check"],["录音棚","Studio"]],["14:00–16:00",["进场布展","Set up exhibit"],["回声展厅","Echo Hall"]]]}},{"label":["周六","Sat"],"tag":["3 项日程","3 events"],"title":["周六 · 展览开放","Saturday · Exhibition"],"use":["按当日日程区分志愿者到岗、观众入场和撤展时间。","Check when volunteers arrive, when visitors enter and when to pack up."],"data":{"events":[["09:15–09:30",["志愿者签到","Volunteer check-in"],["服务台","Welcome desk"]],["09:30–16:00",["公众参观","Open to visitors"],["回声展厅","Echo Hall"]],["16:00–16:30",["撤展装箱","Pack equipment"],["展厅后台","Backstage"]]]}}]},
+  "pin": {"section":["步行导航","Walking routes"],"entries":[{"label":["回声展厅","Hall"],"tag":["步行 6 分钟","6 min walk"],"title":["中心广场 → 回声展厅","Central Plaza → Echo Hall"],"use":["从中心广场沿湖向东走，再向北转，就能到达展厅南门。","Direct visitors east along the lake, then north to the hall’s south door."],"data":{"mins":6,"door":["南门","South door"],"route":"hall","distance":420}},{"label":["录音棚","Studio"],"tag":["步行 4 分钟","4 min walk"],"title":["中心广场 → 录音棚","Central Plaza → Studio"],"use":["按步行时间倒推，最晚 09:56 从广场动身，才能赶上十点的试听。","Work back from the 10:00 sound check. Leave the plaza by 09:56."],"data":{"mins":4,"door":["西门","West door"],"route":"studio","distance":280}},{"label":["器材室","Gear"],"tag":["步行 3 分钟","3 min walk"],"title":["中心广场 → 器材室","Central Plaza → Equipment office"],"use":["找到借用回执上的东窗，避免走到器材室另一侧的归还点。","Locate the east pickup counter on the receipt and avoid the returns desk on the other side."],"data":{"mins":3,"door":["东窗","East counter"],"route":"gear","distance":210}}]},
+  "columns": {"section":["常用服务","Campus services"],"entries":[{"label":["场地预约","Booking"],"tag":["活动空间","Event spaces"],"title":["回声展厅预约指南","Booking Echo Hall"],"use":["核对预约需要的材料，提前准备含设备摆放位置的布展图。","Check booking requirements and prepare a floor plan showing equipment positions."],"data":{"facts":[[["受理部门","Service desk"],["场地服务台","Venue desk"]],[["开放申请","Booking opens"],["使用前 7 天","7 days in advance"]],[["提交材料","Required"],["活动说明、布展图","Event brief and floor plan"]],[["处理时间","Review time"],["2 个工作日","2 working days"]]]}},{"label":["图文中心","Printing"],"tag":["印刷服务","Print services"],"title":["大幅展板印刷","Large-format printing"],"use":["确认能否当天取件，再按尺寸和送印时限准备文件。","Check same-day pickup and export the file at the required size."],"data":{"facts":[[["办理地点","Location"],["前庭西侧一层","Courtyard west, ground floor"]],[["接收格式","File type"],["印刷用 PDF","Print PDF"]],[["最大幅面","Max. size"],"60 × 90 cm"],[["当日取件","Same day"],["12:00 前送印，17:00 后取","Order by noon, collect after 17:00"]]]}},{"label":["设备借用","Loans"],"tag":["器材服务","Equipment"],"title":["短期借用器材","Short-term equipment loans"],"use":["从服务说明区分领取和归还窗口，避免带着器材排错队。","Check which counter handles collections and which handles returns."],"data":{"facts":[[["可借物品","Available"],["耳机、支架、播放器","Headsets, stands, players"]],[["受理时间","Hours"],["周一至周五 09:00–17:00","Mon–Fri 09:00–17:00"]],[["领取窗口","Pickup"],["东窗，出示借用回执","East counter with loan receipt"]],[["归还窗口","Returns"],["西窗，现场清点","West counter for inspection"]]]}}]},
+  "app": {"section":["资料核验","Profile checks"],"entries":[{"label":["学籍概况","Study"],"tag":["本学期 · 已注册","Current term · Enrolled"],"title":["在读信息核验","Enrollment record"],"use":["办理在读证明前，先核对学籍状态和培养层次。","Verify the enrollment status and program level before requesting a study certificate."],"data":{"facts":[[["培养层次","Level"],["本科","Undergraduate"]],[["学习形式","Study mode"],["全日制","Full-time"]],[["当前年级","Year"],["二年级","Year 2"]],[["注册状态","Registration"],["秋季学期已注册","Enrolled for fall"]]]}},{"label":["培养方向","Program"],"tag":["课程计划 · 已确认","Study plan · Confirmed"],"title":["培养方案归属","Program details"],"use":["按年级和方向找到对应的培养方案，再核对学分要求。","Match the curriculum to the year and track before counting credits."],"data":{"facts":[[["专业类别","Field"],["数字媒体","Digital media"]],[["培养方向","Track"],["交互设计","Interaction design"]],[["适用方案","Curriculum"],["第二学年 · 设计方向","Year 2 · Design track"]],[["核验状态","Review"],["教务已确认","Confirmed by registry"]]]}},{"label":["资格核验","Access"],"tag":["实验室 · 待核验","Lab · Pending"],"title":["媒体实验室使用资格","Media lab access"],"use":["核对开通门禁还缺哪项记录。安全培训已完成，设备培训仍待确认。","Find the outstanding access requirement. Safety training is complete but equipment training needs confirmation."],"data":{"facts":[[["申请范围","Requested"],["媒体实验室","Media lab"]],[["安全培训","Safety training"],["已完成","Completed"]],[["设备培训","Equipment"],["待核验","Pending review"]],[["门禁状态","Door access"],["尚未开通","Inactive"]]]}}]},
+  "bell": {"section":["公告栏","Bulletin board"],"entries":[{"label":["校园展览","Exhibit"],"tag":["活动公告 · 周四","Event · Thu"],"title":["校园声音地图周六开放","Campus sound map opens Saturday"],"use":["从公告提取对外开放时间和入口，整理成一条参观提醒。","Extract public hours and the entrance for a visitor reminder."],"data":{"audience":["全校师生","All students and staff"],"body":["戴上耳机，听一听湖畔、前庭和北门的声音。展厅提供公用耳机，入场无需预约。","Listen to the lake, courtyard and North Gate. Headsets are available. No booking required."],"when":["周六 09:30–16:00","Sat 09:30–16:00"],"place":["回声展厅南门","Echo Hall, south door"]}},{"label":["道路维护","Detour"],"tag":["通行提示 · 周二","Travel · Tue"],"title":["北门步道分时封闭","North Gate path closure"],"use":["判断封路是否会影响当天的采集计划，并找出绕行路线。","Check whether the closure affects fieldwork and identify the detour."],"data":{"audience":["步行及骑行人员","Walkers and cyclists"],"body":["北门内侧步道将进行路面养护。施工期间请绕行前庭西侧道路，湖畔步道正常通行。","The path inside North Gate will close for resurfacing. Use the west side of the courtyard. The lakeside path stays open."],"when":["周三 08:00–12:00","Wed 08:00–12:00"],"place":["北门内侧步道","North Gate footpath"]}},{"label":["服务调整","Hours"],"tag":["服务公告 · 周一","Services · Mon"],"title":["图文中心周末暂停取件","Weekend print pickup paused"],"use":["核对受影响的业务，把周末的取件计划提前到周五。","Identify the affected service and move weekend collection to Friday."],"data":{"audience":["在图文中心下单的师生","Print center customers"],"body":["自助取件柜升级期间仍可线上提交印刷文件。已完成的订单请在周五 18:00 前或下周一领取。","Online orders remain open during locker upgrades. Collect finished prints by 18:00 Friday or from Monday."],"when":["周六至周日","Saturday and Sunday"],"place":["图文中心自助柜","Print center lockers"]}}]},
+  "notice": {"section":["教学变更","Academic updates"],"entries":[{"label":["教室变更","Room"],"tag":["第八周 · 调整","Week 8 · Room"],"title":["《声音设计》临时换教室","Sound Design room change"],"use":["只修改第八周的上课地点，保留其余周次的原教室。","Update the room for week 8 only. Keep the usual room for other weeks."],"data":{"scope":["声音设计 · 全班","Sound Design · Whole class"],"before":["前庭楼 201","Courtyard 201"],"after":["媒体楼 302","Media 302"],"when":["第八周 周二 10:00–11:40","Week 8 · Tue 10:00–11:40"]}},{"label":["作业延期","Deadline"],"tag":["第八周 · 延期","Week 8 · Extension"],"title":["《信息图形》作业延期","Information Graphics extension"],"use":["区分作业截止时间和课程时间，更新提交提醒。","Update the assignment reminder without moving the class."],"data":{"scope":["信息图形 · 作业二","Information Graphics · Project 2"],"before":["周三 18:00","Wednesday 18:00"],"after":["周四 18:00","Thursday 18:00"],"when":["第八周 · 本次作业","Week 8 · This assignment only"]}},{"label":["实践调课","Class"],"tag":["第九周 · 调课","Week 9 · Time"],"title":["《田野记录》实践课调时","Field Recording time change"],"use":["对照新旧时间检查课表冲突，保留原来的集合地点。","Check the new slot for clashes. The meeting point stays the same."],"data":{"scope":["田野记录 · 实践组","Field Recording · Lab group"],"before":["周一 14:00–15:40","Mon 14:00–15:40"],"after":["周四 14:00–15:40","Thu 14:00–15:40"],"when":["第九周 · 湖畔广场","Week 9 · Lakeside Plaza"]}}]},
+  "book": {"section":["课程目录","Course listings"],"entries":[{"label":["声音设计","Sound"],"tag":["秋季 · 3 学分","Fall · 3 credits"],"title":["声音设计","Sound Design"],"use":["核对选课前需要学过什么，以及期末交付的作品类型。","Check prerequisites and the type of work expected at the end of term."],"data":{"credits":3,"term":["秋季 · 专业必修","Fall · Core"],"desc":["从采集校园环境声开始，练习降噪、剪辑和混音。期末提交一件带有点位说明的声音作品。","Learn noise reduction, editing and mixing with campus recordings. Submit an audio piece with location notes."],"req":["已修《媒体基础》","Media Foundations completed"]}},{"label":["信息图形","Graphics"],"tag":["秋季 · 2 学分","Fall · 2 credits"],"title":["信息图形","Information Graphics"],"use":["从课程描述判断，哪些课能帮助小组把采集统计做成一张展板。","Find a class that can help the team turn recording data into a display panel."],"data":{"credits":2,"term":["秋季 · 专业选修","Fall · Elective"],"desc":["用图表和地图解释数据。课堂练习包括选择合适的比例尺、标注图例和排版展板。","Explain data with charts and maps. Practice setting scales, labeling legends and laying out panels."],"req":["无先修课要求","No prerequisites"]}},{"label":["田野记录","Fieldwork"],"tag":["秋季 · 1 学分","Fall · 1 credit"],"title":["田野记录","Field Recording"],"use":["判断是否能参加户外实践，以及课前还需要完成哪些准备。","Check availability for fieldwork and what to complete before the first session."],"data":{"credits":1,"term":["秋季 · 实践课","Fall · Practicum"],"desc":["分组观察不同时段的校园公共空间。完成三次现场记录，整理时间、位置与观察札记。","Study public spaces at different times of day. Log the time, location and observations for three visits."],"req":["课前完成安全培训","Complete safety training first"]}}]},
+  "cap": {"section":["学期记录","Term records"],"entries":[{"label":["本周课表","Classes"],"tag":["第八周 · 3 门课","Week 8 · 3 classes"],"title":["本周上课安排","This week’s timetable"],"use":["核对临时调课是否已经同步。声音设计本周在媒体楼 302 上课。","Verify the room change. Sound Design meets in Media 302 this week."],"data":{"head":[["课程","Class"],["开始时间","Start"],["地点","Room"]],"rows":[[["田野记录","Field Recording"],["周一 14:00","Mon 14:00"],["湖畔广场","Lake Plaza"]],[["声音设计","Sound Design"],["周二 10:00","Tue 10:00"],["媒体楼 302","Media 302"]],[["信息图形","Info Graphics"],["周三 14:00","Wed 14:00"],["前庭楼 203","Court 203"]]]}},{"label":["选课记录","Courses"],"tag":["秋季学期","Fall term"],"title":["本学期选课状态","Course registration"],"use":["区分已选上和还在候补的课程，避免把候补课计入已选学分。","Separate confirmed courses from the waitlist before computing the credit load."],"data":{"head":[["课程","Course"],["学分","Credits"],["状态","Status"]],"rows":[[["声音设计","Sound Design"],3,["已选","Enrolled"]],[["信息图形","Info Graphics"],2,["已选","Enrolled"]],[["田野记录","Field Recording"],1,["已选","Enrolled"]],[["光影工作坊","Light workshop"],2,["候补","Waitlisted"]]]}},{"label":["学分进度","Credits"],"tag":["截至上学期","Through last term"],"title":["已修课程学分核对","Credits earned to date"],"use":["按类别核对学分。必修已达标，选修还差 2 学分，实践还差 1 学分。","Check progress by category. Core is complete. Two elective credits and one practicum credit remain."],"data":{"head":[["类别","Category"],["要求","Required"],["已获","Earned"]],"rows":[[["必修","Core"],12,12],[["选修","Elective"],6,4],[["实践","Practicum"],3,2]]}}]},
+  "atom": {"section":["成果目录","Output catalog"],"entries":[{"label":["研究报告","Report"],"tag":["研究报告 · 已归档","Report · Archived"],"title":["三个点位的环境声比较","Ambient sound at three sites"],"use":["核对报告样本数，确认只统计了通过试听的录音。","Verify that the sample includes only usable clips."],"data":{"kind":["研究报告","Research report"],"summary":["比较湖畔、前庭和北门的环境声。共采集 29 段录音，剔除 5 段有明显干扰的片段。","The report compares three sites. Of 29 recordings, five were excluded due to interference."],"facts":[[["有效样本","Usable sample"],["24 段","24 clips"]],[["载体","Format"],["PDF · 8 页","PDF · 8 pages"]]]}},{"label":["观测资料","Logs"],"tag":["观测记录 · 已归档","Field log · Archived"],"title":["校园声景观测记录","Campus soundscape log"],"use":["查看文件包含哪些字段，判断能否按时段汇总试听结果。","Review the fields to see if results can be grouped by time of day."],"data":{"kind":["观测记录","Observation log"],"summary":["每段录音登记点位、时段、时长和试听结果，原始音频单独保存。","Each entry lists the site, time of day, duration and review result. Audio is stored separately."],"facts":[[["记录数","Entries"],["29 条","29 records"]],[["字段数","Fields"],["4 项","4 fields"]]]}},{"label":["展览作品","Exhibit"],"tag":["互动作品 · 待归档","Exhibit · Pending"],"title":["校园声音地图","Campus sound map"],"use":["核实作品的展示形式和归档进度，确定还需补交什么。","Check the exhibition format and identify what is needed for archiving."],"data":{"kind":["互动作品","Interactive exhibit"],"summary":["三副耳机对应三个听音点。作品手册已提交，还缺现场布置记录。","Three headsets play the sounds of three places. The guide is filed. Installation notes are due."],"facts":[[["展出地点","Venue"],["回声展厅","Echo Hall"]],[["待补材料","Missing"],["现场布置记录","Installation notes"]]]}}]},
+  "journal": {"section":["模拟分级目录","Fictional directory"],"entries":[{"label":["声音研究","Sound"],"tag":["声学 · 秋季版","Acoustics · Fall"],"title":["《回声田野札刊》","Echo Field Notes"],"use":["按刊名和学科核对当期目录里的等级，避免只凭标题判断。","Match both the title and discipline to the tier in this edition."],"data":{"tier":"B","scope":["声学 · 环境声音","Acoustics · Ambient sound"],"topics":["环境录音、声景观察、听觉实验","Field recordings, soundscapes and listening studies"],"edition":["本学年秋季版","Current fall edition"]}},{"label":["设计研究","Design"],"tag":["设计 · 秋季版","Design · Fall"],"title":["《方格与折线》","Grids and Polylines"],"use":["比对收录方向，确认数据可视化作品对应的期刊分类。","Check where work on data visualization belongs in the directory."],"data":{"tier":"A","scope":["设计 · 信息图形","Design · Information graphics"],"topics":["地图叙事、图例设计、数据可视化","Map narratives, legends and data visualization"],"edition":["本学年秋季版","Current fall edition"]}},{"label":["实践教学","Teaching"],"tag":["教育 · 春季版","Education · Spring"],"title":["《课堂试验笺》","Classroom Trial Papers"],"use":["核对分级适用的学期，避免把春季目录当作秋季目录使用。","Verify the semester before applying a spring listing to a fall record."],"data":{"tier":"C","scope":["教育 · 实践教学","Education · Practice"],"topics":["课程展览、课堂观察、项目教学","Course exhibitions, classroom observation and project work"],"edition":["上学年春季版","Previous spring edition"]}}]},
+  "bulb": {"section":["专利条目","Patent entries"],"entries":[{"label":["耳机挂架","Stand"],"tag":["展陈设备 · 已受理","Display · Filed"],"title":["可折叠耳机挂架","Folding headset stand"],"use":["查询最新进度，确认这个挂架目前只有受理记录。","Check the latest entry. Only the filing has been recorded for this stand."],"data":{"kind":["展陈设备","Display equipment"],"summary":["展板侧边的挂架可以向内折叠，运输时与展板一起装箱。","A hinged stand folds against the display panel so both can fit into one crate."],"stages":[[["第 2 周","Week 2"],["已受理","Filed"]]]}},{"label":["导览旋钮","Selector"],"tag":["交互装置 · 审查中","Interface · In review"],"title":["多点位导览旋钮","Audio tour selector"],"use":["对照摘要和进度，找出正在审查的交互装置。","Match the description with the timeline to identify the device under review."],"data":{"kind":["交互装置","Interactive device"],"summary":["转动带触感刻度的旋钮，在多个听音点之间切换。每个档位对应一段声音。","A dial with tactile stops switches between listening points. Each position selects a different recording."],"stages":[[["第 1 周","Week 1"],["已受理","Filed"]],[["第 6 周","Week 6"],["审查中","In review"]]]}},{"label":["理线底座","Cable base"],"tag":["布线配件 · 已授权","Cabling · Granted"],"title":["可拼接理线底座","Modular cable base"],"use":["查出授权时间，填写成果记录时区分受理日期和授权日期。","Find the grant date and distinguish it from the filing date."],"data":{"kind":["布线配件","Cable accessory"],"summary":["拼接式底座沿展台边缘固定音频线，展台尺寸变化时可增减模块。","Sections clip together along a display edge to secure audio cables and fit tables of different sizes."],"stages":[[["去年春季","Last spring"],["已受理","Filed"]],[["去年秋季","Last fall"],["进入审查","In review"]],[["本学期","This term"],["已授权","Granted"]]]}}]},
+  "tray": {"section":["办事清单","Service requests"],"entries":[{"label":["活动申请","Event"],"tag":["活动备案 · 待补件","Event · Incomplete"],"title":["社团展览备案","Register a club exhibit"],"use":["核对申请缺少的材料，找到场地确认邮件后再补交回执。","Check for missing paperwork and attach the receipt from the booking email."],"data":{"deadline":["周四 17:00 前","By Thu 17:00"],"items":[[["活动说明","Event brief"],true],[["值班安排","Duty roster"],true],[["场地预约回执","Venue booking receipt"],false]]}},{"label":["在读证明","Study"],"tag":["证明申请 · 齐全","Certificate · Ready"],"title":["在读证明申请","Proof of enrollment"],"use":["检查申请前的核验步骤是否完成，确认能否领取电子版。","Check the verification steps before collecting the digital certificate."],"data":{"deadline":["核验通过后可领取","Available after verification"],"items":[[["核对本学期注册状态","Check registration"],true],[["核对培养层次","Verify program level"],true],[["选择电子版","Select digital delivery"],true]]}},{"label":["志愿记录","Service"],"tag":["时长认定 · 待补件","Hours · Incomplete"],"title":["讲解岗服务时长认定","Verify volunteer hours"],"use":["排班表只能说明计划时长，还需要签到和签退记录才能核对实际服务时间。","Use both check-in and checkout records to confirm actual hours worked."],"data":{"deadline":["活动后 3 天内","Within 3 days of the event"],"items":[[["讲解排班表","Guide rota"],true],[["到岗签到记录","Check-in log"],true],[["离岗签退记录","Checkout log"],false]]}}]},
+  "home": {"section":["住宿服务","Housing services"],"entries":[{"label":["入住安排","Arrival"],"tag":["秋季 · 已确认","Fall · Confirmed"],"title":["秋季集中入住","Fall move-in"],"use":["按入住时段安排到校时间，并确认到哪里领取钥匙。","Plan arrival around the check-in slot and locate the key collection desk."],"data":{"facts":[[["办理地点","Check-in"],["向阳苑服务台","Sun Court front desk"]],[["办理时间","Time"],["开学前周日 09:00–12:00","Sunday before term, 09:00–12:00"]],[["钥匙领取","Key pickup"],["服务台东侧","East side of desk"]],[["领取凭据","Bring"],["入住确认单","Move-in confirmation"]]]}},{"label":["公共报修","Repair"],"tag":["公共区域 · 已派单","Shared area · Assigned"],"title":["自习室照明报修","Study room lighting repair"],"use":["根据维修时段安排自习，提前找到临时开放的替代空间。","Use the maintenance window to decide when to study in the alternate space."],"data":{"facts":[[["报修位置","Location"],["向阳苑公共自习室","Sun Court study room"]],[["处理状态","Status"],["已派单，等待检修","Assigned, repair pending"]],[["预计检修","Service slot"],["周三 15:00–17:00","Wed 15:00–17:00"]],[["替代场地","Alternative"],["一层阅览区","Ground floor reading area"]]]}},{"label":["假期留宿","Break"],"tag":["假期 · 待确认","Break · Pending"],"title":["假期留宿安排","Break accommodation"],"use":["查看申请是否生效，核对还需确认哪一项安排。","Check approval and identify which arrangement still needs confirmation."],"data":{"facts":[[["申请时段","Requested"],["假期第一周","First week of break"]],[["集中住宿","Location"],["向阳苑","Sun Court"]],[["材料状态","Documents"],["已收齐","Complete"]],[["下一步","Next step"],["周五前确认入住时段","Confirm arrival by Friday"]]]}}]},
+  "health": {"section":["参保办理","Enrollment desk"],"entries":[{"label":["参保登记","Enroll"],"tag":["秋季 · 待确认","Fall · Pending"],"title":["秋季参保登记","Fall insurance registration"],"use":["检查登记表，找到还没确认的项目，避免重复提交已核验的材料。","Find the outstanding step and avoid resubmitting verified records."],"data":{"deadline":["模拟批次 · 第 3 周","Sample intake · Week 3"],"items":[[["核验在读状态","Verify enrollment"],true],[["选择参保学期","Select term"],true],[["确认登记信息","Confirm details"],false]]}},{"label":["办理回执","Receipt"],"tag":["登记回执 · 已生成","Receipt · Issued"],"title":["参保办理回执","Registration receipt"],"use":["根据办理进度，确认登记表提交后是否已经生成回执。","Check whether the registration has a receipt yet."],"data":{"deadline":["模拟批次 · 第 4 周","Sample intake · Week 4"],"items":[[["提交登记表","Submit form"],true],[["核对材料","Check documents"],true],[["生成电子回执","Issue receipt"],true]]}},{"label":["材料补交","Files"],"tag":["补交记录 · 待补件","Files · Incomplete"],"title":["补交材料核验","Supporting records"],"use":["从缺件清单中找出需要补交的文件，核对已经收到的两项材料。","Identify the missing document and check which two files arrived."],"data":{"deadline":["模拟批次 · 第 5 周","Sample intake · Week 5"],"items":[[["补交说明","Cover note"],true],[["学期登记表","Term registration form"],true],[["在读证明","Proof of enrollment"],false]]}}]},
+  "wallet": {"section":["费用记录","Expense records"],"entries":[{"label":["布展支出","Setup"],"tag":["已支付 · 周四","Paid · Thu"],"title":["声音地图布展支出","Exhibition expenses"],"use":["对照 220 元的预算，核实布展后还剩 28 元。","Compare this receipt with the CNY 220 budget to verify that CNY 28 remains."],"data":{"status":["已支付","Paid"],"items":[[["展板印制","Panel printing"],108],[["标记贴纸","Labels"],36],[["音频线材","Audio cables"],48]]}},{"label":["印刷明细","Printing"],"tag":["待核对 · 周五","To review · Fri"],"title":["补印手册费用","Guide reprint charges"],"use":["把补印数量和聊天里的 24 份对上，再检查装订费是否单独计算。","Match the 24 copies to the chat and check whether binding is charged separately."],"data":{"status":["待核对","To review"],"items":[[["封面 24 张","24 covers"],12],[["内页 24 套","24 sets of pages"],24],[["装订 24 份","Binding for 24"],6]]}},{"label":["押金退回","Refund"],"tag":["已退回 · 周一","Refunded · Mon"],"title":["器材押金退回记录","Equipment deposit refunds"],"use":["按照器材逐项核对退回款项，避免把可退押金计入布展支出。","Check refunds by item and keep refundable deposits out of the setup costs."],"data":{"status":["已退回","Refunded"],"items":[[["备用耳机","Spare headset"],50],[["录音支架","Recording stand"],30],[["便携播放器","Media player"],80]]}}]},
+  "case": {"section":["近期活动","Upcoming events"],"entries":[{"label":["作品集","Portfolio"],"tag":["预约成功 · 周二","Booked · Tue"],"title":["作品集一对一诊断","Portfolio review"],"use":["按预约要求筛选两件作品，预留足够的时间做现场展示。","Select two pieces for the booked review and allow time to present them."],"data":{"status":["已预约","Booked"],"time":["周二 14:00–14:30","Tue 14:00–14:30"],"place":["成长中心 · 讨论室","Career center · Seminar room"],"bring":["两件代表作，合并为一份 PDF","Two projects in a single PDF"]}},{"label":["模拟面试","Interview"],"tag":["候补中 · 周四","Waitlist · Thu"],"title":["交互设计模拟面试","Practice design interview"],"use":["先核对候补状态，收到确认后再把面试写进正式日程。","Check the waitlist status and add the interview to the calendar once confirmed."],"data":{"status":["候补中","Waitlisted"],"time":["周四 15:30–16:00","Thu 15:30–16:00"],"place":["成长中心 · 面试室","Career center · Interview room"],"bring":["一页版简历与项目演示稿","One-page résumé and project slides"]}},{"label":["行业分享","Talk"],"tag":["开放入场 · 周三","Walk-in · Wed"],"title":["声音设计行业分享会","Careers in sound design"],"use":["查看入场方式和地点，判断是否需要提前预约。","Check the admission policy and venue to see if a booking is needed."],"data":{"status":["免预约","Walk-in"],"time":["周三 18:30–20:00","Wed 18:30–20:00"],"place":["前庭楼 · 小报告厅","Courtyard building · Lecture hall"],"bring":["可自带耳机体验试听环节","Optional headphones for the demo"]}}]}
+}/* app-examples:end */;
+const appWindow = get("#app-window");
+const recordList = get(".record-list");
+
+function block(tag, className, ...children) {
+  const parent = node(tag, className);
+  parent.append(...children);
+  return parent;
+}
+
+function fieldList(rows, style = "") {
+  const list = node("dl", "sample-fields " + style);
+  for (const [name, value] of rows) {
+    list.append(block("div", "", node("dt", "", name), node("dd", "", value)));
+  }
+  return list;
+}
+
+function sampleTable({head, rows}, sum) {
+  const grid = node("table", "sample-grid");
+  const headerRow = grid.createTHead().insertRow();
+  for (const label of head) {
+    const item = node("th", "", label);
+    item.scope = "col";
+    headerRow.append(item);
+  }
+  function insert(section, values) {
+    const row = section.insertRow();
+    const label = node("th", "", values[0]);
+    label.scope = "row";
+    row.append(label);
+    for (const value of values.slice(1)) row.append(node("td", "", value));
+  }
+  const body = grid.createTBody();
+  rows.forEach(values => insert(body, values));
+  if (sum) {
+    const totals = head.slice(1).map((_, i) => rows.reduce((n, row) => n + row[i + 1], 0));
+    insert(grid.createTFoot(), [chooseText("合计", "Total"), ...totals]);
+  }
+  return grid;
+}
+
+function sampleSlide({headline, copy, visual}, index) {
+  const slide = block("div", "sample-slide slide-" + visual,
+    node("p", "slide-kicker", chooseText("校园声音地图", "Campus sound map") + "     /     0" + (index + 1)),
+    node("h4", "", headline), node("p", "slide-copy", copy));
+  const art = node("div", "slide-diagram");
+  if (visual === "wave") {
+    art.setAttribute("aria-hidden", "true");
+    for (const height of [12,22,33,27,48,77,97,71,51,29,36,64,74,85,54,41,23,15,22,37,54,80,99,79,44,35,29,14,19,36,64,82,62,38,30,15,10]) {
+      const line = node("i");
+      line.style.height = height + "%";
+      art.append(line);
+    }
+  } else {
+    const places = [["湖畔", "Lake"], ["前庭", "Courtyard"], ["北门", "North Gate"]];
+    const clips = appExamples.table.entries[0].data.rows;
+    places.forEach((place, i) => {
+      const stop = node("div", "slide-stop");
+      if (visual === "chart") {
+        const bar = node("i");
+        bar.style.width = (clips[i][2] / Math.max(...clips.map(row => row[2]))) * 100 + "%";
+        stop.append(node("span", "", place), block("div", "bar-range", bar), node("b", "", clips[i][2]));
+      } else {
+        if (i) art.append(iconFor("arrow"));
+        stop.append(node("b", "", "0" + (i + 1)), node("span", "", place));
+      }
+      art.append(stop);
+    });
+  }
+  slide.append(art);
+  return slide;
+}
+
+function sampleSchedule({events}) {
+  const list = node("ul", "day-events");
+  const periods = events.map(([slot]) => slot.split("–"));
+  events.forEach(([slot, name, place], i) => {
+    const [start, end] = periods[i];
+    const clash = periods.some(([a, b], j) => i !== j && start < b && a < end);
+    const detail = block("div", "event-info", node("b", "", name), node("span", "", place));
+    if (clash) detail.append(node("strong", "event-clash", ["时间冲突", "Overlap"]));
+    list.append(block("li", clash ? "overlapping" : "", node("span", "event-time", slot), detail));
   });
+  return list;
+}
+
+function sampleRoute({route, distance, mins, door}) {
+  const sketch = get("#campus-route").content.firstElementChild.cloneNode(true);
+  const [path, end] = {
+    hall: ["M118 119H372V82", "372 82"],
+    studio: ["M118 119V42H170", "170 42"],
+    gear: ["M118 119V74H60", "60 74"]
+  }[route];
+  sketch.querySelector(".walk-ink").setAttribute("d", path);
+  sketch.querySelector(".walk-line").setAttribute("d", path);
+  sketch.querySelector(".walk-end").setAttribute("transform", "translate(" + end + ")");
+  const legend = block("figcaption", "walk-key",
+    block("span", "", iconFor("pin"), node("b", "", door)),
+    node("span", "", distance + chooseText(" 米", " m")),
+    node("strong", "", chooseText("步行 " + mins + " 分钟", mins + " min walk")));
+  return block("figure", "sample-map", sketch, legend);
+}
+
+function sampleChecklist({items, deadline}) {
+  const list = node("ul", "sample-checklist");
+  for (const [item, done] of items) {
+    list.append(block("li", done ? "item-ok" : "item-due", iconFor(done ? "check" : "warning"),
+      node("span", "", item), node("b", "", done ? ["已完成", "Done"] : ["待完成", "To do"])));
+  }
+  return block("div", "service-form", block("p", "form-date", iconFor("calendar"), node("span", "", deadline)), list);
+}
+
+function sampleView(key, data, index) {
+  switch (key) {
+    case "folder": {
+      const list = node("ul", "sample-files");
+      for (const [icon, name, size] of data.files) {
+        list.append(block("li", "file-" + icon, iconFor(icon), node("strong", "", name), node("small", "", size)));
+      }
+      return list;
+    }
+    case "note":
+    case "pdf":
+      return block("div", "sample-page page-" + key, node("p", "page-id", data.kicker),
+        node("h4", "", data.heading), node("p", "", data.body), node("p", "page-note", data.callout));
+    case "table":
+    case "cap":
+      return block("div", "sample-table", sampleTable(data, key === "table" && index !== 1));
+    case "slides": return sampleSlide(data, index);
+    case "cloud": {
+      const timeline = node("ol", "file-history");
+      for (const [version, time, change] of data.history) {
+        timeline.append(block("li", "", node("b", "", version), node("span", "", time), node("strong", "", change)));
+      }
+      return block("div", "drive-details",
+        block("p", "drive-permit", iconFor("lock"), node("span", "", data.access)), timeline);
+    }
+    case "message":
+      return block("div", "sample-envelope",
+        fieldList([[["发件人", "From"], data.from], [["收件人", "To"], data.to]], "letter-head"),
+        node("p", "", data.body), block("div", "mail-attachment",
+          iconFor(index === 2 ? "table" : "pdf"), node("span", "", data.attachment)));
+    case "chat": {
+      const chat = node("ol", "sample-chat");
+      for (const [role, time, body] of data.messages) {
+        chat.append(block("li", "", block("p", "chat-from", node("b", "", role), node("span", "", time)),
+          node("p", "chat-bubble", body)));
+      }
+      return chat;
+    }
+    case "calendar": return sampleSchedule(data);
+    case "pin": return sampleRoute(data);
+    case "columns":
+    case "app":
+    case "home":
+      return fieldList(data.facts, "service-fields");
+    case "bell":
+      return block("div", "sample-bulletin",
+        block("p", "bulletin-for", iconFor("bell"), node("b", "", data.audience)), node("p", "", data.body),
+        fieldList([[["时间", "When"], data.when], [["地点", "Where"], data.place]], "bulletin-details"));
+    case "notice":
+      return block("div", "sample-change", node("p", "change-scope", data.scope),
+        block("div", "before-after",
+          block("div", "", node("span", "", ["原安排", "Original"]), node("s", "", data.before)),
+          iconFor("arrow"),
+          block("div", "", node("span", "", ["新安排", "Updated"]), node("strong", "", data.after))),
+        block("p", "change-date", iconFor("calendar"), node("span", "", data.when)));
+    case "book":
+      return block("div", "sample-course",
+        block("p", "course-credits", iconFor("book"), node("b", "", data.term),
+          node("span", "", data.credits + chooseText(" 学分", data.credits === 1 ? " credit" : " credits"))),
+        node("p", "", data.desc), fieldList([[["选课要求", "Requirements"], data.req]]));
+    case "atom":
+      return block("div", "sample-output", block("p", "output-kind", iconFor("atom"), node("b", "", data.kind)),
+        node("p", "", data.summary), fieldList(data.facts));
+    case "journal":
+      return block("div", "journal-page",
+        block("div", "journal-title", node("b", "journal-tier", data.tier),
+          block("div", "", node("span", "", ["模拟分级", "Sample tier"]), node("h4", "", data.scope))),
+        fieldList([[["收录方向", "Topics"], data.topics], [["目录版本", "Edition"], data.edition]]));
+    case "bulb": {
+      const timeline = node("ol", "patent-steps");
+      for (const [time, stage] of data.stages) {
+        timeline.append(block("li", "", node("span", "", time), node("b", "", stage)));
+      }
+      return block("div", "sample-patent", block("p", "output-kind", iconFor("bulb"), node("b", "", data.kind)),
+        node("p", "", data.summary), timeline);
+    }
+    case "tray":
+    case "health":
+      return sampleChecklist(data);
+    case "wallet": {
+      const receipt = block("div", "sample-receipt", block("div", "receipt-head",
+        node("b", "", ["收支明细", "Statement"]), node("strong", "", data.status)));
+      const total = data.items.reduce((amount, [, value]) => amount + value, 0);
+      const currency = n => "¥" + n.toFixed(2);
+      for (const [item, value] of data.items) {
+        receipt.append(block("p", "", node("span", "", item), node("span", "", currency(value))));
+      }
+      receipt.append(block("p", "receipt-total", node("b", "", ["合计", "Total"]), node("strong", "", currency(total))));
+      return receipt;
+    }
+    case "case":
+      return block("div", "career-ticket", block("p", "ticket-head", iconFor("case"),
+        node("span", "", ["就业活动", "Career event"]), node("b", "", data.status)),
+        fieldList([[["时间", "When"], data.time], [["地点", "Where"], data.place], [["准备", "Bring"], data.bring]]));
+  }
+}
+
+// Stack the records in one grid cell to keep the switcher still while reading.
+const recordDeck = get(".record-deck");
+
+function renderRecord(key, item, index) {
+  const title = node("h3", "record-title", item.title);
+  title.id = "record-title-" + index;
+  const view = sampleView(key, item.data, index);
+  const table = view.querySelector("table");
+  if (table) table.setAttribute("aria-labelledby", title.id);
+  const record = block("div", "window-record",
+    block("div", "record-heading", node("p", "record-tag", item.tag), title),
+    block("div", "record-sheet", view),
+    block("div", "record-use",
+      block("h4", "", iconFor("bulb"), node("span", "", ["可以用来做什么", "How it helps"])),
+      node("p", "record-purpose", item.use)));
+  record.id = "app-record-" + index;
+  return record;
+}
+
+function launchPreview() {
+  const key = appSets[group][picked[group]].dataset.app;
+  const {section, entries} = appExamples[key];
+  write("#window-title", get("#app-title").textContent);
+  write("#shelf-title", localize(section));
+  get(".window-emblem").replaceChildren(iconFor(key));
+  appWindow.dataset.appKey = key;
+  const illustration = appArt.find(image => image.dataset.art === key).cloneNode();
+  illustration.removeAttribute("data-art");
+  illustration.hidden = false;
+  get(".shelf-art").replaceChildren(illustration);
+
+  const records = entries.map((item, i) => renderRecord(key, item, i));
+  const buttons = entries.map(({label, tag}, index) => {
+    const button = block("button", "record-option",
+      block("span", "", node("strong", "", label), node("small", "", tag)), iconFor("arrow"));
+    button.type = "button";
+    button.setAttribute("aria-controls", records[index].id);
+    return button;
+  });
+  function selectRecord(index) {
+    buttons.forEach((button, i) => {
+      button.setAttribute("aria-pressed", String(i === index));
+      records[i].setAttribute("aria-hidden", String(i !== index));
+    });
+  }
+  keysForList(buttons, selectRecord);
+  selectRecord(0);
+  recordList.replaceChildren(...buttons);
+  recordDeck.replaceChildren(...records);
+  openApp.focus({ preventScroll: true });
+  appWindow.showModal();
+  appWindow.scrollTop = 0;
+}
+
+openApp.addEventListener("click", launchPreview);
+get(".window-close").addEventListener("click", () => appWindow.close());
+appWindow.addEventListener("click", event => {
+  if (event.target !== appWindow) return;
+  const r = appWindow.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right ||
+      event.clientY < r.top || event.clientY > r.bottom) appWindow.close();
+});
+appWindow.addEventListener("close", () => {
+  if (appWindow.open) return;
+  recordList.replaceChildren();
+  recordDeck.replaceChildren();
+  get(".shelf-art").replaceChildren();
 });
 
 // The printed tables are also the source for the per-model view.

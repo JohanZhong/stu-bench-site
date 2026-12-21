@@ -13,6 +13,9 @@
 <body>
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <symbol id="audio" viewBox="0 0 24 24">
+        <path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/>
+      </symbol>
       <symbol id="arrow" viewBox="0 0 24 24">
         <path d="M3 12h17m-7-7 7 7-7 7"/>
       </symbol>
@@ -1136,8 +1139,8 @@
             <h2 id="atlas-title" data-en="Inside the workspace">办事要用哪些应用？</h2>
           </div>
           <div class="chapter-summary">
-            <p data-en="The workspace has 24 apps. Each task enables only the ones it needs.">工作空间里有 24 个应用，每件事按需启用其中一部分。</p>
-            <p class="instruction" data-en="Choose a group, then an app to see what it handles.">选一个类别，翻看每个应用能处理什么。</p>
+            <p data-en="Each task uses a selection of the 24 apps.">工作空间有 24 个应用，按任务需要启用。</p>
+            <p class="instruction" data-en="Select “Open app” to explore synthetic examples.">点「应用入口」，看示例和用途。</p>
           </div>
         </div>
         <div class="atlas-layout">
@@ -1167,37 +1170,37 @@
             <div class="app-list">
               <div class="cluster" id="files" role="group" aria-label="文件与制作" data-en-label="Files &amp; creation">
                 <h3 data-en="Files &amp; creation">文件与制作</h3>
-                <button type="button" class="app-entry" data-app="folder" data-related="note cloud" disabled>
+                <button type="button" class="app-entry" data-app="folder" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#folder"/></svg>
                   <span class="app-name" data-en="File system">文件系统</span>
                   <span class="purpose" hidden data-en="Find files in local folders and organize different versions.">在本地目录查找文件，整理不同版本的材料。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="note" data-related="pdf table" disabled>
+                <button type="button" class="app-entry" data-app="note" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#note"/></svg>
                   <span class="app-name" data-en="Documents">文档</span>
                   <span class="purpose" hidden data-en="Edit text and check the layout of paragraphs and pages.">编辑正文，检查段落和页面的排版。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="table" data-related="slides wallet" disabled>
+                <button type="button" class="app-entry" data-app="table" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#table"/></svg>
                   <span class="app-name" data-en="Spreadsheets">电子表格</span>
                   <span class="purpose" hidden data-en="Organize data in rows and columns and check the entries.">整理行列中的数据，核对表格记录。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="slides" data-related="table note" disabled>
+                <button type="button" class="app-entry" data-app="slides" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#slides"/></svg>
                   <span class="app-name" data-en="Slides">演示文稿</span>
                   <span class="purpose" hidden data-en="Arrange text and charts on presentation slides.">把文字和图表编排成幻灯片。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="pdf" data-related="note folder" disabled>
+                <button type="button" class="app-entry" data-app="pdf" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#pdf"/></svg>
                   <span class="app-name" data-en="PDF">PDF</span>
                   <span class="purpose" hidden data-en="Check the text and figures in a fixed-layout document.">阅读固定版面的文件，核对文字和图表。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="cloud" data-related="folder message" disabled>
+                <button type="button" class="app-entry" data-app="cloud" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#cloud"/></svg>
                   <span class="app-name" data-en="Cloud drive">云盘</span>
                   <span class="purpose" hidden data-en="Locate files in cloud storage and check their versions.">查找存放在云端的文件，核对保存的版本。</span>
@@ -1206,25 +1209,25 @@
               </div>
               <div class="cluster" id="planning" role="group" aria-label="沟通与安排" data-en-label="Communication &amp; planning">
                 <h3 data-en="Communication &amp; planning">沟通与安排</h3>
-                <button type="button" class="app-entry" data-app="message" data-related="cloud calendar" disabled>
+                <button type="button" class="app-entry" data-app="message" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#message"/></svg>
                   <span class="app-name" data-en="Email">邮件</span>
                   <span class="purpose" hidden data-en="Read earlier correspondence and check notices and attachments.">回看往来信件，核对通知和附件。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="chat" data-related="message calendar" disabled>
+                <button type="button" class="app-entry" data-app="chat" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#chat"/></svg>
                   <span class="app-name" data-en="Chat">聊天</span>
                   <span class="purpose" hidden data-en="Review messages for changes discussed in a conversation.">查阅即时通信消息，确认对话里提到的变动。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="calendar" data-related="message pin" disabled>
+                <button type="button" class="app-entry" data-app="calendar" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
                   <span class="app-name" data-en="Calendar">日历</span>
                   <span class="purpose" hidden data-en="Check for conflicts and record confirmed plans.">检查时间冲突，把确认过的安排记入日历。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="pin" data-related="calendar chat" disabled>
+                <button type="button" class="app-entry" data-app="pin" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>
                   <span class="app-name" data-en="Maps">地图</span>
                   <span class="purpose" hidden data-en="Look up a place and check the venue for an event.">查找地点信息，确认活动场所。</span>
@@ -1233,25 +1236,25 @@
               </div>
               <div class="cluster" id="campus" role="group" aria-label="校园信息" data-en-label="Campus information">
                 <h3 data-en="Campus information">校园信息</h3>
-                <button type="button" class="app-entry" data-app="columns" data-related="bell app" disabled>
+                <button type="button" class="app-entry" data-app="columns" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#columns"/></svg>
                   <span class="app-name" data-en="Campus portal">校园门户</span>
                   <span class="purpose" hidden data-en="Find campus services and read how to use them.">查找校园综合服务的入口与说明。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="app" data-related="tray columns" disabled>
+                <button type="button" class="app-entry" data-app="app" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#app"/></svg>
                   <span class="app-name" data-en="Student portal">学生门户</span>
                   <span class="purpose" hidden data-en="Review student information that needs verification.">查看需要核验的学生资料。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="bell" data-related="columns notice" disabled>
+                <button type="button" class="app-entry" data-app="bell" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#bell"/></svg>
                   <span class="app-name" data-en="Campus notices">学校通知</span>
                   <span class="purpose" hidden data-en="Check campus announcements and who they apply to.">查看面向全校的公告，核对适用范围。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="notice" data-related="cap calendar" disabled>
+                <button type="button" class="app-entry" data-app="notice" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#notice"/></svg>
                   <span class="app-name" data-en="Academic notices">教务通知</span>
                   <span class="purpose" hidden data-en="Check academic announcements for schedule changes.">从教学公告中确认安排和变动。</span>
@@ -1260,31 +1263,31 @@
               </div>
               <div class="cluster" id="study" role="group" aria-label="课程与科研" data-en-label="Courses &amp; research">
                 <h3 data-en="Courses &amp; research">课程与科研</h3>
-                <button type="button" class="app-entry" data-app="book" data-related="cap notice" disabled>
+                <button type="button" class="app-entry" data-app="book" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#book"/></svg>
                   <span class="app-name" data-en="Course catalog">课程库</span>
                   <span class="purpose" hidden data-en="Find course descriptions and requirements.">查阅课程条目，了解课程内容与要求。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="cap" data-related="book notice" disabled>
+                <button type="button" class="app-entry" data-app="cap" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#cap"/></svg>
                   <span class="app-name" data-en="Academic system">教务系统</span>
                   <span class="purpose" hidden data-en="Review academic records and check course information.">查阅学业记录，核对课程相关信息。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="atom" data-related="journal bulb" disabled>
+                <button type="button" class="app-entry" data-app="atom" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#atom"/></svg>
                   <span class="app-name" data-en="Research outputs">科研成果</span>
                   <span class="purpose" hidden data-en="Look up research outputs and check their entries.">查找科研成果，核对成果条目。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="journal" data-related="atom table" disabled>
+                <button type="button" class="app-entry" data-app="journal" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#journal"/></svg>
                   <span class="app-name" data-en="Journal tiers">期刊分级</span>
                   <span class="purpose" hidden data-en="Check the classification of a journal.">核对期刊对应的分级信息。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="bulb" data-related="atom note" disabled>
+                <button type="button" class="app-entry" data-app="bulb" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#bulb"/></svg>
                   <span class="app-name" data-en="Patents">专利</span>
                   <span class="purpose" hidden data-en="Find a patent entry and review its details.">检索专利条目，查阅有关资料。</span>
@@ -1293,31 +1296,31 @@
               </div>
               <div class="cluster" id="services" role="group" aria-label="学生服务" data-en-label="Student services">
                 <h3 data-en="Student services">学生服务</h3>
-                <button type="button" class="app-entry" data-app="tray" data-related="app note" disabled>
+                <button type="button" class="app-entry" data-app="tray" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#tray"/></svg>
                   <span class="app-name" data-en="Student affairs">学生事务</span>
                   <span class="purpose" hidden data-en="Check the instructions for student requests.">查阅学生事务的办理说明。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="home" data-related="pin tray" disabled>
+                <button type="button" class="app-entry" data-app="home" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#home"/></svg>
                   <span class="app-name" data-en="Housing">住宿系统</span>
                   <span class="purpose" hidden data-en="Review arrangements for student housing.">核对宿舍事务的相关安排。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="health" data-related="pdf tray" disabled>
+                <button type="button" class="app-entry" data-app="health" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#health"/></svg>
                   <span class="app-name" data-en="Health insurance">医疗保险</span>
                   <span class="purpose" hidden data-en="Review enrollment information and required documents.">查看参保事项与所需材料。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="wallet" data-related="table pdf" disabled>
+                <button type="button" class="app-entry" data-app="wallet" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#wallet"/></svg>
                   <span class="app-name" data-en="Finance">财务系统</span>
                   <span class="purpose" hidden data-en="Check fees against the relevant records.">查看费用信息，核对相关记录。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <button type="button" class="app-entry" data-app="case" data-related="calendar note" disabled>
+                <button type="button" class="app-entry" data-app="case" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#case"/></svg>
                   <span class="app-name" data-en="Careers">就业系统</span>
                   <span class="purpose" hidden data-en="Check career services and related events.">查看就业服务信息与相关安排。</span>
@@ -1364,10 +1367,10 @@
                     <img data-art="case" src="bag.svg" width="240" height="190" alt="" hidden>
                   </div>
                 </div>
-                <div class="connections-list" role="group" aria-label="其他相关应用" data-en-label="Related apps">
-                  <span data-en="See also">相关应用</span>
-                  <button type="button"></button><button type="button"></button>
-                </div>
+                <button type="button" class="app-launch" aria-haspopup="dialog" aria-controls="app-window">
+                  <span class="launch-label"><span data-en="Open app">应用入口</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+                  <span class="launch-note" data-en="Synthetic data · Read only">合成数据 · 只读预览</span>
+                </button>
               </div>
             </div>
           </div>
@@ -1457,5 +1460,58 @@
       <p class="card-legend"><span data-en="Models rank by task pass rate, then Rubric pass rate.">先比任务通过率，再比 Rubric 通过率。</span> <span data-en="Models tie only if both rates match.">两项都相同才并列。</span></p>
     </div>
   </dialog>
+  <dialog id="app-window" class="app-window" aria-labelledby="window-title" aria-describedby="window-badge">
+    <div class="window-mast">
+      <div class="window-emblem" aria-hidden="true"></div>
+      <h2 id="window-title"></h2>
+      <span id="window-badge" data-en="Synthetic data">合成数据</span>
+      <button class="window-close" type="button" aria-label="关闭应用预览" data-en-label="Close app preview" autofocus>
+        <svg class="icon" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button>
+    </div>
+    <div class="window-body">
+      <div class="window-shelf">
+        <h3 id="shelf-title"></h3>
+        <div class="record-list" role="group" aria-labelledby="shelf-title"></div>
+        <div class="shelf-art" aria-hidden="true"></div>
+      </div>
+      <div class="record-deck" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </dialog>
+  <template id="campus-route">
+    <svg viewBox="0 0 440 176" class="route-sketch" fill="none" stroke="#191b18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" aria-hidden="true">
+      <rect width="440" height="176" fill="#bcdfc6" stroke="none"/>
+      <path d="M157 83Q148 68 173 59T238 77T275 91Q310 85 309 60T287 16Q273 -5 244 -7H330V89L298 105H166Z" fill="#a2d5ba" stroke="none"/>
+      <path fill="#82c9d8" d="M271 -7Q283 2 284 24T304 49Q327 59 309 80C294 95 263 80 245 82S206 99 187 85Q172 74 201 72C248 74 235 47 239 23Q241 6 227 -7Z"/>
+      <path d="M247 18q6 4 12 0t12 0M251 26q6 4 11 0m3 34q6 4 12 0t12 0m-16 8q5 4 11 0" stroke="#315454" stroke-width="1.6"/>
+      <path stroke="#fdf4d9" stroke-width="17" d="M-10 119H450M118 -7V190M118 42H186M60 74H118M372 76V190M300 119V185"/>
+      <path stroke="#aba987" stroke-dasharray="4 6" d="M-10 119H450M118 -7V190M118 42H186M60 74H118M372 76V190M300 119V185"/>
+      <g fill="#e3974e" transform="translate(0 5)">
+        <rect x="12" y="47" width="45" height="49" rx="3"/><rect x="172" y="18" width="59" height="40" rx="3"/><path d="M334 21h75v54h-75z"/>
+        <rect x="182" y="146" width="68" height="36" rx="3"/><rect x="9" y="152" width="44" height="30" rx="3"/>
+      </g>
+      <g fill="#ffce58">
+        <rect x="12" y="47" width="45" height="49" rx="3"/><rect x="172" y="18" width="59" height="40" rx="3"/><path d="M334 21h75v54h-75z"/>
+        <rect x="182" y="146" width="68" height="36" rx="3"/><rect x="9" y="152" width="44" height="30" rx="3"/>
+      </g>
+      <path d="M20 57h28v28H20zM181 27h41v22h-41zM344 31h55v35h-55zM192 156h48v23M18 162h24" stroke-width="1.6"/>
+      <path d="M348 16h48M348 11h48m-36 73h24M359 88h26" stroke-width="1.5"/>
+      <g fill="#5ca578">
+        <circle cx="32" cy="18" r="10"/><circle cx="50" cy="26" r="8"/><circle cx="84" cy="37" r="11"/>
+        <circle cx="144" cy="81" r="9"/><circle cx="151" cy="92" r="7"/><circle cx="149" cy="153" r="11"/>
+        <circle cx="78" cy="155" r="10"/><circle cx="273" cy="159" r="9"/><circle cx="321" cy="140" r="7"/>
+        <circle cx="345" cy="152" r="11"/><circle cx="422" cy="95" r="8"/><circle cx="404" cy="152" r="10"/>
+      </g>
+      <g stroke-width="1.6"><path d="M32 15v15m0-10-4-4m56 17v17m60 29v13m5 58v16m-71-14v15m195-11v14m72-22v17m59-16v15"/></g>
+      <path class="walk-ink" stroke-width="8"/>
+      <path class="walk-line" stroke="#ff5833" stroke-width="4.5"/>
+      <circle cx="118" cy="119" r="9" fill="#fffcef" stroke-width="2.5"/>
+      <circle cx="118" cy="119" r="4" fill="#191b18" stroke="none"/>
+      <g class="walk-end">
+        <path d="M0 0C-4-5-14-16-14-24A14 14 0 0 1 14-24C14-16 4-5 0 0Z" fill="#e43b1e" stroke-width="2.5"/>
+        <circle cx="0" cy="-24" r="5" fill="#fffcef" stroke-width="2"/>
+      </g>
+    </svg>
+  </template>
 </body>
 </html>
