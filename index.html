@@ -1718,7 +1718,10 @@
             <h2 id="atlas-title" data-en="Inside the workspace">办事要用哪些应用？</h2>
           </div>
           <div class="chapter-summary">
-            <p data-en="Each task uses a selection of the 24 apps.">工作空间有 24 个应用，按任务需要启用。</p>
+            <p class="directory-intro" data-en="Each task uses a selection of the 24 apps.">工作空间有 24 个应用，按任务需要启用。</p>
+            <button type="button" id="directory-open" aria-haspopup="dialog" aria-controls="studio-pop">
+              <span data-en="Search 24 apps and records">搜索 24 个应用和资料</span><kbd>Ctrl K</kbd>
+            </button>
             <p class="instruction" data-en="Open an app to edit a sheet, check mail or plan a route.">打开应用，试着改表格、查邮件或规划路线。</p>
           </div>
         </div>
@@ -2042,13 +2045,14 @@
   </dialog>
   <dialog id="app-window" class="app-window" aria-labelledby="window-title" aria-describedby="window-badge">
     <div class="studio-top">
-      <button type="button" class="studio-launcher" id="switch-app"></button>
+      <button type="button" class="studio-launcher" id="switch-app" aria-haspopup="dialog" aria-controls="studio-pop"></button>
       <div class="studio-identity">
         <span class="window-emblem" aria-hidden="true"></span>
         <h2 id="window-title"></h2>
       </div>
       <span id="window-badge"></span>
       <div class="studio-nav"></div>
+      <button id="quick-find" type="button" aria-haspopup="dialog" aria-controls="studio-pop"></button>
       <button type="button" class="studio-icon" id="find-record"></button>
       <button type="button" class="studio-icon" id="expand-window"></button>
       <button type="button" class="studio-icon window-close" autofocus></button>

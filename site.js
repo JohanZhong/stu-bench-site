@@ -1323,6 +1323,8 @@ const theme = {
   bulb: "gold", tray: "jade", home: "gold", health: "blue", wallet: "jade", case: "coral"
 };
 const paths = {
+  undo: "M10 5 3 11l7 6M4 11h10q7 0 7 7v1",
+  redo: "M14 5l7 6-7 6m6-6H10q-7 0-7 7v1",
   apps: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
   left: "m14 5-7 7 7 7", right: "m10 5 7 7-7 7",
   prev: "M20 12H4m7-7-7 7 7 7", up: "M5 14l7-7 7 7", down: "m5 10 7 7 7-7",
@@ -1444,8 +1446,9 @@ function closePop() {
   popKeys = null;
 }
 function popup(title, body, buttons = [], cls = "") {
+  popKeys = null;
   pop.className = cls;
-  pop.dataset.tone = theme[active.app];
+  pop.dataset.tone = appWindow.open&&active?theme[active.app]:"gold";
   write("#pop-title", L(title));
   iconControl(get(".pop-close"), "close", ["关闭", "Close"]);
   content.replaceChildren(body);
@@ -1489,16 +1492,16 @@ function liveTag(item){
   const {app,originalIndex:i}=item,state=work(app,i),tag=L(item.tag);
   if(app==="table"&&renamedFile(item))return renamedFile(item);
   if(app==="calendar"&&state.events)return t(state.events.length+" 项日程",state.events.length+" events");
-  if(app==="chat"&&state.mine?.length){
-    const count=item.data.messages.length+state.mine.length;
-    return tag.split(" · ")[0]+" · "+t(count+" 条消息",count+" messages");
+  if(app==="chat"){
+    const count=item.data.messages.length+(state.mine?.length||0);
+    return (state.draft||state.draftFile?t("草稿 · ","Draft · "):"")+tag.split(" · ")[0]+" · "+t(count+" 条消息",count+" messages");
   }
   if(app==="case"&&state.cancelled)return i===0?t("已取消预约","Booking canceled"):t("已退出候补","Off waitlist");
   if(app==="cap"&&i===0&&state.week===9)return t("第九周 · 3 门课","Week 9 · 3 courses");
   if(app==="home"&&state.confirmed)return t("入住时段已确认","Arrival time saved");
   if(app==="columns"&&state.request)return t("已提交 · 待处理","Submitted · Pending");
   if(app==="cloud"&&state.restores?.length)return state.restores[0][0]+" · "+tag;
-  if(app==="message"&&state.draft)return t("草稿 · ","Draft · ")+tag;
+  if(app==="message"&&(state.draft||state.draftFile))return t("草稿 · ","Draft · ")+tag;
   if(app==="message"&&state.outbox?.length)return t("已回复 · ","Replied · ")+tag;
   if(app==="bulb"&&state.follow)return t("已关注 · ","Following · ")+tag;
   if(app==="bell"&&state.read)return t("已读 · ","Read · ")+tag;
@@ -1585,10 +1588,8 @@ function renderList() {
   const items = entries.filter(item => {
     if (favoriteOnly && !starred.has(starId(item))) return false;
     if (!query) return true;
-    const fields = [nameOf(item), item.title, displayTitle(item), item.label, liveTag(item), item.data];
-    if (item.taskKey) fields.push(item.paint().textContent);
-    else fields.push(work(item.app, item.originalIndex).searchText);
-    return JSON.stringify(fields).normalize("NFKC").toLowerCase().includes(query);
+    const indexed=searchRecord(item).text;
+    return searchKey(query).split(" ").every(word=>indexed.includes(word));
   });
   pressed(onlySaved, favoriteOnly);
   recordList.replaceChildren();
@@ -1648,44 +1649,13 @@ function entryIcon(item) {
   if (app === "cap") return glyph(["calendar", "book", "chart"][i]);
   return glyph(app);
 }
-function showLauncher() {
-  const filter = input(["查找应用", "Find an app"]);
-  filter.type = "search";
-  filter.placeholder = t("查找应用", "Find an app");
-  const result = div("switch-results");
-  function show() {
-    result.replaceChildren();
-    const query = filter.value.toLowerCase().trim();
-    appSets.forEach((apps, groupIndex) => {
-      const name = clusters[groupIndex].getAttribute("aria-label");
-      const keys = apps.map(el => el.dataset.app).filter(key =>
-        (appName(key) + " " + name + " " + key).toLowerCase().includes(query));
-      if (!keys.length) return;
-      const grid = div("switch-grid");
-      for (const key of keys) {
-        const pick = button(null, () => jump(key, lastOpened.get(key) ?? 0), "", "switch-item");
-        pick.dataset.openApp = key;
-        pick.dataset.tone = theme[key];
-        pick.append(div("switch-emblem", glyph(key)), span(appName(key)));
-        grid.append(pick);
-      }
-      result.append(n("h3","studio-label",name), grid);
-    });
-    if (!result.children.length) result.append(hint(["没有找到应用", "No apps found"]));
-  }
-  show();
-  filter.addEventListener("input", show);
-  filter.addEventListener("keydown", e => {
-    if (e.key === "Enter" && !e.isComposing) result.querySelector("button")?.click();
-  });
-  popup(["切换应用", "Switch apps"], stack(filter, result), [], "switch-grid-pop");
-  if (!mobile.matches) filter.focus();
-}
 function resetApp() {
   const app = active.app;
   ask(t("还原", "Reset ") + appName(app), [
     "清除本应用的临时编辑、草稿、收藏和关联提醒。保留推演中的选择。", "Clear this app’s edits, drafts, stars and linked reminders. Your task choices will stay intact."
   ], ["确认还原", "Reset app"], () => {
+    pruneRecent(app);
+    if(app==="pin")for(const {event} of routeEvents())delete event.buffer;
     const calendar=reminders();
     for(const [key,reminder] of Object.entries(calendar))if(reminder.app===app)delete calendar[key];
     for (const key of memory.keys()) if (key.startsWith(app + ":")) memory.delete(key);
@@ -1753,24 +1723,29 @@ function explorer(item, state, i) {
   function updateFile(){
     const recent = [ ["周四 11:40","Thu 11:40"],["周三 16:20","Wed 16:20"],["周四 11:52","Thu 11:52"] ][i];
     aside.replaceChildren(div("inspect-type",glyph(focus.kind)),div("inspect-title",strong(focus.name),note(L(kinds[focus.kind])+" · "+focus.size+" · "+L(recent))),
+      button(["发到…","Send to…"],()=>shareProjectFile(i,focus.j),"clip","file-share"),
       primary(["打开文件","Open file"],()=>open(focus),"right"));
     if(i===2)aside.append(action("cloud",focus.j,["查看云端版本","Cloud versions"]));
   }
   updateFile();
-  return stack(bar,area,aside,hint(["选中文件查看详情，双击或点「打开文件」进入对应应用。","Select a file to inspect it. Double-click or choose Open file to continue."]));
+  return stack(bar,area,aside,row(button(["办理材料夹","Service files"],()=>showLauncher("papers"),"folder","open-papers"),space(),
+    hint(["双击或打开文件查看内容，也可发到聊天或邮件草稿。","Open a file to view it, or send a copy to a chat or mail draft."])));
 }
-function pointMap(title) {
+function listeningPoints(rows) {
   const map = div("listening-map");
   const places=[["湖畔","Lake"],["前庭","Courtyard"],["北门","North Gate"]];
   const info=div("summary-line");
   const spots=places.map((place,i)=>button(place,()=>show(i),"pin","spot spot-"+i));
   function show(i) {
     spots.forEach((b,j)=>pressed(b,i===j));
-    const data=sheetRows(0)[i];
+    const data=rows[i];
     info.replaceChildren(strong(places[i]),span(t("采集 "+data[1]+" 段","Clips "+data[1])),span(t("可用 "+data[2]+" 段","Usable "+data[2])));
   }
   map.append(...spots);show(0);
-  popup(title,stack(map,info),[action("table",0,["采集统计","Open counts"])]);
+  return stack(map,info);
+}
+function pointMap(title){
+  popup(title,listeningPoints(sheetRows(0)),[action("table",0,["采集统计","Open counts"])]);
 }
 // Generate a short, voice-free audition on demand. No files or microphones.
 function audioPopup(name,index) {
@@ -1882,8 +1857,10 @@ function workbook(item,state,i) {
   const numbers=sheetRows(i);
   const caps=[["段"," clips"],["件"," items"],["元"," CNY"]];
   const tabs=segment([["grid",["表格","Sheet"],"table"],["plot",["图表","Chart"],"chart"]],state.view||"grid",v=>{state.view=v;update();});
-  const revert=button(["还原数值","Restore values"],()=>{delete state.edits;update(["已恢复源数据","Source values restored"]);},"reset");
-  const bar=row(tabs,space(),revert);
+  const history=sheetHistory(state);
+  const bar=row(tabs,space(),history.tools);
+  bar.classList.add("sheet-bar");
+  bar.addEventListener("keydown",history.keyboard);
   if(state.view==="plot"){
     const max=Math.max(...numbers.flatMap(r=>r.slice(1)),1);
     const plot=panel(row(label(item.title),space(),note(caps[i])),row(chip(head[1]),chip(head[2],"warm")));
@@ -1914,22 +1891,7 @@ function workbook(item,state,i) {
       const el=input(ref+" · "+L(record[0])+" · "+L(head[c]),record[c],false,6);
       el.inputMode="numeric";
       el.dataset.cell=ref;el.className="sheet-input";
-      el.addEventListener("focus",()=>{inspect(ref,el.value);el.select();});
-      el.addEventListener("input",()=>{
-        const v=el.value.normalize("NFKC").trim();
-        inspect(ref,v);
-        const ok=/^\d{1,5}$/.test(v);
-        el.setAttribute("aria-invalid",String(!ok));
-        error.textContent=ok?"":t("请输入 0–99999 的整数，暂时保留上一个数值。","Use a whole number from 0 to 99999. Previous value retained.");
-        if(ok){
-          (state.edits ||= {})[r+""+c]=+v;
-          numbers[r][c]=+v;calculate();
-        }
-      });
-      el.addEventListener("blur",()=>{el.value=String(numbers[r][c]);el.removeAttribute("aria-invalid");error.textContent="";});
-      el.addEventListener("keydown",e=>{
-        if(e.key==="Enter"){e.preventDefault();values[(r+1)%values.length][c-1].focus();}
-      });
+      bindSheetCell(el,ref,r,c,{state,i,history,values,numbers,inspect,error,calculate});
       line.insertCell().append(el);
       lineValues.push(el);
     }
@@ -1945,15 +1907,30 @@ function workbook(item,state,i) {
     const cell=button("—",()=>inspect(col+"5",expr),"","formula-cell");
     totals.insertCell().append(cell);return cell;
   });
+  const review=div("sheet-review");
   function calculate(){
+    history.refresh();
+    const differences=i===2?billMismatches():[];
+    for(const [r,inputs] of values.entries()){
+      inputs.forEach((cell,c)=>{
+        cell.classList.toggle("modified",cell.value!==""&&numbers[r][c+1]!==item.data.rows[r][c+1]);
+        cell.classList.toggle("mismatch",c===1&&differences.some(row=>row.j===r));
+      });
+    }
+    review.hidden=!differences.length;
+    if(differences.length&&review.dataset.count!==String(differences.length)){
+      review.dataset.count=String(differences.length);
+      review.replaceChildren(glyph("wallet"),strong(t(differences.length+" 笔实付与账单不符",differences.length+(differences.length===1?" amount differs":" amounts differ")+" from bill")),space(),billButton());
+    }
     error.textContent=i===0&&numbers.some(r=>r[2]>r[1])?t("可用数超过采集数，请检查当前副本。","Usable clips exceed the total. Check this copy."):"";
     const a=numbers.reduce((s,r)=>s+r[1],0),b=numbers.reduce((s,r)=>s+r[2],0);
     numbers.forEach((r,j)=>out[j].textContent=compute(r[1],r[2]));
     [a,b,i===1?numbers.reduce((s,r)=>s+compute(r[1],r[2]),0):compute(a,b)].forEach((v,j)=>sums[j].textContent=v);
   }
+  grid.addEventListener("keydown",history.keyboard);
   calculate();inspect("B2",values[0][0].value);
-  return stack(bar, div("spreadsheet",div("formula-box",addr,n("i","","fx"),formula),grid),error,
-    row(hint(["B、C 列可编辑。点计算结果查看公式。","Edit B or C. Select a calculated value to inspect its formula."]),space(),
+  return stack(bar, div("spreadsheet",div("formula-box",addr,n("i","","fx"),formula),grid),error,review,
+    row(hint(["B、C 列可编辑或整块粘贴。点计算结果查看公式。","Edit or paste into B and C. Select a result to see its formula."]),space(),
       i===0?action("slides",1,["成果幻灯片","Results slide"]):i===2?action("wallet",0,["核对支出","Check costs"]):action("columns",2,["借用器材","Borrow gear"])));
 }
 function slideData(i) {
@@ -1976,7 +1953,9 @@ function slideEditor(item,state,i) {
   notes.addEventListener("input",()=>{state.notes=notes.value;state.searchText=notes.value;});
   function present(at) {
     const go=d=>present((at+d+3)%3);
-    popup(t("幻灯片放映","Slide show")+" · "+(at+1)+" / 3",slideCard(at),
+    const card=slideCard(at);
+    card.querySelector("h4").setAttribute("aria-level","3");
+    popup(t("幻灯片放映","Slide show")+" · "+(at+1)+" / 3",card,
       [button(["上一张","Previous"],()=>go(-1),"left"),button(["下一张","Next"],()=>go(1),"right")],"show-pop");
     popKeys=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();go(e.key==="ArrowLeft"?-1:1);}};
   }
@@ -2055,21 +2034,24 @@ function mailbox({data},state,i) {
   const draft=input(["回复草稿","Reply draft"],state.draft||"",true,900);
   draft.placeholder=t("写一封模拟回复…","Draft a simulated reply…");
   draft.rows=3;
-  const status=note(state.draft?["草稿已保存到本页","Draft saved on this page"]:localOnly());
+  const status=note(localOnly());
   const reply=primary(["模拟回复","Simulate reply"],()=>{
-    if(!draft.value.trim())return;
-    (state.outbox||=[]).push(draft.value.trim());
-    state.draft="";state.read=true;index();
+    if(!draft.value.trim()&&!state.draftFile)return;
+    (state.outbox||=[]).push({text:draft.value.trim(),file:state.draftFile});
+    draft.value="";state.draftFile=null;state.read=true;sync();
     update(["回复已留在本页","Reply added locally"]);
     recordDeck.scrollTop=recordDeck.scrollHeight;
   },"reply");
-  function index(){state.searchText=[...(state.outbox||[]),state.draft].join(" ");}
-  reply.disabled=!draft.value.trim();
-  draft.addEventListener("input",()=>{
-    const wasDraft=!!state.draft;
-    state.draft=draft.value;index();if(wasDraft!==!!state.draft)refreshTag();reply.disabled=!draft.value.trim();
-    status.textContent=state.draft?t("草稿已保存到本页","Draft saved on this page"):localOnly();
-  });
+  const attached=attachControl(state,()=>{sync();refreshTag();});
+  function sync(){
+    const wasDraft=!!(state.draft||state.draftFile);
+    state.draft=draft.value;
+    state.searchText=[...(state.outbox||[]).flatMap(m=>[m.text,m.file?L(m.file.name):""]),state.draft,state.draftFile?L(state.draftFile.name):""].join(" ");
+    if(wasDraft!==!!(state.draft||state.draftFile))refreshTag();
+    reply.disabled=!draft.value.trim()&&!state.draftFile;
+    status.textContent=reply.disabled?localOnly():t("草稿已保存在本页","Draft saved here");
+  }
+  draft.addEventListener("input",sync);sync();
   function attachmentView() {
     const plan=div("hall-plan",span(["展板","Exhibit"],"hall-exhibit"),span(["电源 A","Outlet A"],"hall-power"),
       span(["电源 B","Outlet B"],"hall-power"),span(["服务台","Desk"],"hall-desk"),span(["南门入口 ↑","South entrance ↑"],"hall-door"));
@@ -2083,12 +2065,13 @@ function mailbox({data},state,i) {
   }
   const attach=button(null,attachmentView,"","attachment");
   attach.append(div("file-emblem",glyph(i===2?"table":"pdf")),strong(attachment),glyph("eye"));
-  const thread=(state.outbox||[]).map(msg=>div("sent-letter",row(glyph("reply"),strong(["我","Me"]),chip(["模拟回复","Simulated"])),para(msg)));
+  const thread=(state.outbox||[]).map(({text,file})=>div("sent-letter",row(glyph("reply"),strong(["我","Me"]),chip(["模拟回复","Simulated"])),text?para(text):null,file?attachedCopy(file):null));
+  const mailProof=button(mailReceipts[i].name,()=>openPaper(mailReceipts[i]),"receipt","mail-proof");
   return stack(div("mail-body",row(span(L(from).slice(0,1),"role-emblem"),div("inspect-title",strong(from),note(t("收件人　","To  ")+L(to))),space(),
     button(state.read?["标为未读","Mark unread"]:["标为已读","Mark read"],()=>{state.read=!state.read;update();},state.read?"message":"tick")),
     para(body,"mail-prose"),attach,...thread),
-    row(glyph("link"),[action("calendar",1),action("columns",2),action("chat",2)][i],i===0?action("pin",0):null),
-    div("reply-box",draft,row(status,space(),reply)));
+    row(mailProof,space(),[action("calendar",1),action("columns",2),action("chat",2)][i],i===0?action("pin",0):null),
+    div("reply-box",draft,attached.slot,row(attached.add,status,space(),reply)));
 }
 function messenger(item,state,i){
   const data=item.data.messages;
@@ -2111,10 +2094,13 @@ function messenger(item,state,i){
       log.append(div("chat-post",author,div("chat-text",row(strong(role),note(time)),para(text,"bubble")),
         tool("reply",["引用这条消息","Quote message"],()=>{state.quote=j;showQuote();draft.focus();})));
     });
-    messages.forEach(({msg,ref},j)=>{
-      const own=div("chat-post mine",div("chat-text",row(strong(["我","Me"]),note(["仅本页","On this page"])),div("bubble",quote(ref),para(msg))));
+    messages.forEach(({msg,ref,file},j)=>{
+      const own=div("chat-post mine",div("chat-text",row(strong(["我","Me"]),note(["仅本页","On this page"])),div("bubble",quote(ref),msg?para(msg):null,file?attachedCopy(file):null)));
       if(j===messages.length-1)own.prepend(button(["撤回","Undo"],()=>{
-        const last=messages.pop();if(!draft.value){state.draft=draft.value=last.msg;state.quote=last.ref;}
+        const last=messages.pop();
+        if(!draft.value&&!state.draftFile){
+          state.draft=draft.value=last.msg;state.quote=last.ref;state.draftFile=last.file;attached.render();
+        }
         draw();showQuote();sync();refreshTag();draft.focus();
       }));
       log.append(own);
@@ -2122,17 +2108,26 @@ function messenger(item,state,i){
     log.scrollTop=log.scrollHeight;
   }
   const send=primary(["模拟发送","Post locally"],post,"send");
-  function sync(){state.draft=draft.value;state.searchText=messages.map(x=>x.msg).join(" ")+" "+draft.value;send.disabled=!draft.value.trim();}
+  const attached=attachControl(state,()=>{sync();refreshTag();});
+  function sync(){
+    const wasDraft=!!state.draft;
+    state.draft=draft.value;
+    if(wasDraft!==!!state.draft)refreshTag();
+    state.searchText=[...messages.flatMap(x=>[x.msg,x.file?L(x.file.name):""]),draft.value,state.draftFile?L(state.draftFile.name):""].join(" ");
+    send.disabled=!draft.value.trim()&&!state.draftFile;
+  }
   function post(){
-    if(!draft.value.trim())return;
-    messages.push({msg:draft.value.trim(),ref:state.quote});delete state.quote;
+    if(!draft.value.trim()&&!state.draftFile)return;
+    get(".studio-toast").hidden=true;
+    messages.push({msg:draft.value.trim(),ref:state.quote,file:state.draftFile});delete state.quote;
+    state.draftFile=null;attached.render();
     draft.value="";draw();showQuote();sync();refreshTag();draft.focus();
   }
   draft.addEventListener("keydown",e=>{if(!e.isComposing&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();post();}});
   draft.addEventListener("input",sync);draw();sync();showQuote();
   requestAnimationFrame(()=>log.scrollTop=log.scrollHeight);
   const target=[action("cloud",0,["手册版本","Guide versions"]),action("calendar",1,["试听日程","Sound check"]),action("wallet",1,["补印明细","Reprint bill"])][i];
-  return div("conversation",row(chip(["群聊","Group"]),strong(item.label),space(),target),log,div("chat-compose",pending,draft,row(note(localOnly()),space(),send)));
+  return div("conversation",row(chip(["群聊","Group"]),strong(item.label),space(),target),log,div("chat-compose",pending,draft,attached.slot,row(attached.add,note(localOnly()),space(),send)));
 }
 // Cross-app reminders retain a stable link back to each originating record.
 function reminders(){return (work("calendar","saved").items ||= {});}
@@ -2181,59 +2176,22 @@ function threeDays(){
 function agenda(item,state,i) {
   const prefs=work("calendar","prefs"), saved=reminders();
   const events=eventsFor(i);
-  const asMinutes=s=>+s.slice(0,2)*60 + +s.slice(-2);
-  const points=events.map(e=>e.slot.split("–").map(asMinutes));
-  const conflict=([a,b],skip=-1)=>points.some(([x,y],j)=>j!==skip&&a<y&&x<b);
-  const clashes=points.map(conflict);
-  function redraw(message){
-    state.searchText=events.map(x=>[L(x.name),x.slot,L(x.place)].join(" ")).join(" ");
-    events.sort((a,b)=>a.slot.localeCompare(b.slot));closePop();update(message);
-  }
-  function edit(j){
-    const orig=events[j], [start,end]=(orig?.slot || "12:00–12:30").split("–");
-    const title=input(["日程名称","Event"],orig?L(orig.name):"",false,60);
-    const place=input(["地点","Location"],orig?L(orig.place):"",false,50);
-    const a=input(["开始","Start"],start), b=input(["结束","End"],end);
-    a.type=b.type="time";
-    const error=para("","studio-error");
-    function check(){
-      const valid=a.value&&b.value&&b.value>a.value;
-      error.textContent=!valid?t("结束时间必须晚于开始时间。","End time must be after start."):
-        conflict([asMinutes(a.value),asMinutes(b.value)],j)?t("这段时间已有日程，仍可保存。","An event overlaps this time. You may still save it."):"";
-      return valid;
-    }
-    a.oninput=b.oninput=check;check();
-    const buttons=[];
-    if(orig)buttons.push(button(["删除日程","Delete event"],()=>ask(["删除日程","Delete event"],L(orig.name)+" · "+orig.slot,["删除","Delete"],()=>{
-      events.splice(j,1);redraw(["日程已删除","Event deleted"]);
-    }),"trash","danger"));
-    buttons.push(primary(["保存日程","Save event"],()=>{
-      if(!check())return;
-      if(!title.value.trim()){error.textContent=t("请填写日程名称。","Enter an event name.");title.focus();return;}
-      const event={slot:a.value+"–"+b.value,name:title.value.trim(),place:place.value.trim()||"—"};
-      if(orig){
-        if(title.value===L(orig.name))event.name=orig.name;
-        if(place.value===L(orig.place))event.place=orig.place;
-        events[j]=event;
-      }else events.push(event);
-      redraw(["日历已更新","Calendar updated"]);
-    },"tick"));
-    popup(L(item.label)+" · "+t(orig?"编辑日程":"新建日程",orig?"Edit event":"New event"),
-      stack(fieldBox(["日程名称","Event"],title),div("time-pair",fieldBox(["开始","Start"],a),fieldBox(["结束","End"],b)),fieldBox(["地点","Location"],place),error),buttons);
-    if(!orig)title.focus();
-  }
+  const points=events.map(timePair);
+  const clashes=points.map((pair,j)=>points.some((other,k)=>j!==k&&intervalsTouch(pair,other)));
+  const edit=(j,slot)=>editAgendaItem(i,j,slot);
   const board=list();
   const mode=prefs.view||"day";
   const tabs=segment([["day",["日程","Day"],"time"],["range",["三日","3 days"],"calendar"],["saved",["提醒","Reminders"],"bell"]],mode,v=>{prefs.view=v;update();});
   tabs.classList.add("agenda-modes");
   if(mode==="range")return stack(tabs,threeDays());
   if(mode==="saved"){
+    for(const {event,day} of routeEvents())board.append(walkSummary(event,day));
     for(const [k,entry] of Object.entries(saved)){
       const open=button(null,()=>jump(entry.app,entry.i),entry.app,"linked-item");
       open.append(div("inspect-title",strong(entry.title),note(L(entry.when)+" · "+L(entry.place))));
       board.append(row(open,tool("trash",["移除提醒","Remove reminder"],()=>{delete saved[k];update(["已移除","Removed"]);})));
     }
-    return stack(row(tabs,space(),chip(t(Object.keys(saved).length+" 条提醒",Object.keys(saved).length+" saved"))),
+    return stack(row(tabs,space(),chip(t(board.childElementCount+" 条提醒",board.childElementCount+" saved"))),
       board.childElementCount?board:div("studio-empty",glyph("bell"),strong(["还没有提醒","No reminders yet"]),hint(["可以从公告、教学通知和就业活动添加。","Add reminders from notices, course updates and career events."])),
       row(action("bell",0),action("notice",0),action("case",0)));
   }
@@ -2241,26 +2199,35 @@ function agenda(item,state,i) {
   let until=0;
   events.forEach(({slot,name,place},j)=>{
     const [start,end]=points[j];
-    if(until&&start>until)timeline.append(para(t("空闲 "+(start-until)+" 分钟",(start-until)+" min free"),"free-time"));
+    if(until&&start>until){
+      const gap=clockLabel(until)+"–"+clockLabel(start);
+      const free=button(t("空闲 "+(start-until)+" 分钟",(start-until)+" min free"),()=>edit(-1,gap),"add","free-time gap-add");
+      free.title=t("在这段空闲时间添加日程","Schedule this free time");
+      timeline.append(free);
+    }
     until=Math.max(until,end);
     const el=button(null,()=>edit(j),"","agenda-item"+(clashes[j]?" conflict":""));
     el.append(div("time-slot",strong(slot.slice(0,5)),note(slot.slice(6))),div("agenda-body",strong(name),row(glyph("pin"),note(place))));
     if(clashes[j])el.append(chip(["冲突","Overlap"],"warn"));
     el.append(glyph("edit"));timeline.append(el);
+    const event=events[j];
+    if(event.buffer!==undefined){
+      const {id,leave}=routeTimes(event);
+      const text=t(clockLabel(leave)+" 从中心广场出发","Leave Central Plaza at "+clockLabel(leave));
+      timeline.append(button(text,()=>routePlanner(id,event),"bell","departure"));
+    }
   });
-  const overlaps=clashes.filter(Boolean).length;
   return stack(row(tabs,space(),primary(["新建日程","New event"],()=>edit(-1),"add")),
-    div("day-summary",strong(L(item.label)+" · "+t(events.length+" 项日程",events.length+" events")),
-      overlaps?chip(t(overlaps+" 项时间冲突",overlaps+" overlapping"),"warn"):chip(["无冲突","No overlap"])),
+    agendaBar(events,clashes,i,edit),
     events.length?timeline:hint(["当天还没有日程。","No events for this day."]),
     row(hint(["选择日程可调整时间和地点。","Select an event to edit its time and location."]),space(),[action("pdf",0),action("pin",1),action("message",2)][i]));
 }
 function campusMap(item,state,i){
   return mapView(sampleRoute(item.data),item.data.route,state,[
     action("message",0,["场地确认","Booking"]),action("chat",1,["试听安排","Sound check"]),action("message",1,["领取凭证","Pickup slip"])
-  ][i]);
+  ][i],button(["出发提醒","Plan walk"],()=>routePlanner(i),"time","plan-walk"));
 }
-function mapView(map,via,state,related){
+function mapView(map,via,state,related,planner){
   const svg=map.querySelector("svg"), path=svg.querySelector(".walk-line");
   const marker=document.createElementNS(svg.namespaceURI,"circle");
   marker.setAttribute("r","5");marker.setAttribute("fill","#ffe05c");marker.setAttribute("stroke","#1b231e");
@@ -2315,7 +2282,7 @@ function mapView(map,via,state,related){
   });
   adjust(0);go(state.step||0,false);
   requestAnimationFrame(()=>{if(svg.isConnected)pinAt(at);});
-  return stack(row(chip(["步行导航","Walking"]),space(),minus,zoom,plus),map,row(label(["路线分段","Directions"]),progress,space(),related),steps);
+  return stack(row(planner||chip(["步行导航","Walking"]),space(),minus,zoom,plus),map,row(label(["路线分段","Directions"]),progress,space(),related),steps);
 }
 
 // Student services, notices and the academic term.
@@ -2354,9 +2321,11 @@ function serviceDesk(item,state,i){
       fieldBox(["日期","Day"],day),fieldBox(timeLabel,slot)),ok,row(hint(localOnly()),space(),submit));
   }else{
     const when=[0,1].map(lang=>days[queue.day][lang]+" "+slots[queue.slot]);
-    view=stack(receipt(item.label,[[typeLabel,types[queue.type]],[qtyLabel,quantities[queue.qty]],[timeLabel,when],[["进度","Progress"],["已提交 · 待处理","Submitted · Pending"]]]),
+    const rows=[[typeLabel,types[queue.type]],[qtyLabel,quantities[queue.qty]],[timeLabel,when],[["进度","Progress"],["已提交 · 待处理","Submitted · Pending"]]];
+    state.slip={id:"columns"+i,app:"columns",index:i,name:item.label,rows};
+    view=stack(receipt(item.label,rows,["模拟申请已放入材料夹。","A sample receipt has been added to Files."]),
       row(button(["撤销申请","Withdraw"],()=>ask(["撤销申请","Withdraw"],["一并移除本次预约的提醒。","Also remove this booking’s reminder."],["确认撤销","Withdraw"],()=>{
-        delete state.request;delete reminders()["columns"+i];update(["已撤销","Withdrawn"]);
+        delete state.request;delete state.slip;delete reminders()["columns"+i];update(["已撤销","Withdrawn"]);
       }),"reset"),space(),reminderButton("columns",i,when,[["回声展厅","Echo Hall"],["图文中心","Print center"],["器材室","Equipment desk"]][i],item.label),seeReminders()));
   }
   return stack(header,div("desk-request",fieldList(item.data.facts,"service-fields"),view));
@@ -2472,7 +2441,7 @@ function academics(item,state,i){
   const ring=div("credit-ring",strong(Math.round(total/goal*100)+"%"));
   ring.style.setProperty("--arc",total/goal*360+"deg");
   return stack(div("credit-summary",ring,div("inspect-title",note(["已获学分 / 要求学分","Earned / Required"]),strong(total+" / "+goal),span(t("还需 "+(goal-total)+" 学分",(goal-total)+" credits remaining")))),
-    ...rows.map(([name,required,earned])=>meter(earned,required,name)),row(hint(["不含本学期在修课程。","Courses in progress are excluded."]),space(),action("cap",1,["查看在修","Enrollment"])));
+    ...rows.map(([name,required,earned])=>meter(earned,required,name)),row(button(["学分试算","Credit planner"],()=>compareCredits(state),"chart","credit-estimate"),space(),action("cap",1,["查看在修","Enrollment"])),hint(["不含本学期在修课程。","Courses in progress are excluded."]));
 }
 
 // Research records. Keep published classifications separate from synthetic outputs.
@@ -2516,7 +2485,23 @@ function periodicals(item,state,i){
   const mark=pressed(button(state.compare?["移出对比","Remove"]:["加入对比","Compare"],()=>{state.compare=!state.compare;update();},state.compare?"tick":"add"),state.compare);
   const picked=[0,1,2].filter(j=>work("journal",j).compare);
   const compare=button(t("对比清单 ("+picked.length+")","Shortlist ("+picked.length+")"),()=>{
-    popup(["期刊对比","Compare journals"],stack(hint(["CCF 第七版 · 人工智能 · 期刊","CCF 7th edition · Artificial intelligence · Journals"]),list(...picked.map(record))),[button(["关闭","Close"],closePop)],"compare-pop");
+    const matrix=sampleTable({head:[["期刊","Journal"],["类别","Class"],["出版社","Publisher"],["目录页","Page"]],rows:picked.map(j=>{
+      const {label,data}=items[j];
+      return [label,data.tier,data.publisher,L(data.source).match(/([0-9]+)[^0-9]*$/)?.[1]||L(data.source)];
+    })});
+    matrix.setAttribute("aria-label",t("期刊对比","Journal comparison"));
+    const detail=div("journal-picks");
+    picked.forEach(j=>{
+      const line=record(j);
+      line.querySelector(".studio-muted").textContent=L(items[j].label);
+      detail.append(line);
+    });
+    const clear=button(["清空对比","Clear list"],()=>{
+      for(const j of picked)work("journal",j).compare=false;
+      closePop();update(["对比清单已清空","Shortlist cleared"]);
+    },"reset","clear-journals");
+    popup(["期刊对比","Compare journals"],stack(hint(["CCF 第七版 · 人工智能 · 期刊","CCF 7th edition · Artificial intelligence · Journals"]),matrix,
+      n("h3","studio-label",["查看期刊","Open a journal"]),detail),[clear,button(["关闭","Close"],closePop)],"compare-pop journal-comparison");
   },"layers");
   compare.disabled=!picked.length;
   const tierFilter=segment([["*",["全部","All"]],["A","A"],["B","B"],["C","C"]],over.tier||"*",k=>{over.tier=k;update();});
@@ -2571,8 +2556,7 @@ function checklist(item,state,i){
   const checked=(state.checked ||= items.map(x=>x[1]));
   const done=checked.filter(Boolean).length, all=done===items.length;
   const proof=!!state.filed||health&&i===1;
-  const openReceipt=()=>popup(item.title,receipt(item.label,[[["批次或期限","Batch or deadline"],deadline],
-    ...items.map(([name])=>[name,["已核对","Checked"]])],["仅用于展示办理流程，无证明效力。","Demonstration only. Not valid as proof."]),[primary(["关闭","Close"],closePop)]);
+  const openReceipt=()=>openPaper(applicationSlip(item.app,i));
   const submit=primary(proof?["查看回执","View slip"]:["模拟提交","Submit locally"],()=>{
     if(proof){openReceipt();return;}
     ask(["核对材料","Review materials"],["三项材料都已勾选，确认生成本页模拟回执？","All three items are checked. Create a demo receipt?"],["生成回执","Create slip"],()=>{
@@ -2583,14 +2567,23 @@ function checklist(item,state,i){
   const ticks=list();
   items.forEach(([title],j)=>{
     const ready=checked[j];
-    const tick=toggleLine(title,ready,value=>{checked[j]=value;update();},ready?["已核对","Checked"]:["待核对","Pending"]);
-    tick.querySelector("input").disabled=proof;
+    const tick=toggleLine(title,ready,value=>{
+      checked[j]=value;
+      if(j===2){
+        if(!value)delete state.imported;
+        else if(!health&&i===0)state.imported=mailReceipts[0];
+        else if(health&&i===2)state.imported=availablePapers().find(v=>v.id==="tray1");
+      }
+      update();
+    },ready?["已核对","Checked"]:["待核对","Pending"]);
+    tick.querySelector("input").disabled=proof||(health&&i===2&&j===2&&!ready&&!work("tray",1).filed);
     tick.classList.add(ready?"done":"pending");ticks.append(tick);
   });
   const back=button(["重新填写","Edit again"],()=>{state.filed=false;update();},"edit");
   const link=health?[action("app",0),action("health",0),action("tray",1)][i]:[action("message",0),action("app",0),action("message",2)][i];
   return stack(div("check-header "+(health?"health":"student"),row(glyph(health?"health":"tray"),label(health?["医保服务记录","Insurance filing"]:["申请材料","Application documents"]),space(),chip(deadline)),
     meter(done,items.length,proof?["办结","Complete"]:all?["材料齐全","Ready to file"]:["办理进度","Progress"])),ticks,
+    paperControl(item,state,i),
     row(link,space(),state.filed?back:null,submit),
     hint(!all?["全部核对后可以生成模拟回执。","Check all items to create a sample receipt."]:localOnly()));
 }
@@ -2617,6 +2610,8 @@ function residence(item,state,i){
   const place=i===0?facts[0][1]:facts[1][1];
   const apply=primary(state.confirmed?["更换时段","Change slot"]:["确认时段","Confirm slot"],()=>{
     state.confirmed=!state.confirmed;delete reminders()["home"+i];
+    if(state.confirmed)state.slip={id:"home"+i,app:"home",index:i,name:item.label,rows:[[["时段","Time"],slot],[["地点","Place"],place]]};
+    else delete state.slip;
     update(state.confirmed?["已保留入住时段","Time slot saved"]:["请重新选择时段","Select a new slot"]);
   },state.confirmed?"edit":"tick");
   apply.disabled=chosen===undefined;
@@ -2649,7 +2644,8 @@ function finance(item,state,i){
       hint(["押金原路退回，单独核对。","Deposits are reconciled separately from expenses."]));
   }
   const inspect=button([["对照预算表","Check budget"],["查看单价","Unit prices"],["核对退款","Refund details"]][i],()=>{
-    popup(item.title,details(),[button(["返回","Back"],closePop),[action("table",2),action("chat",2),action("columns",2)][i]]);
+    const sync=i===0&&billMismatches().length?[billButton()]:[];
+    popup(item.title,details(),[button(["返回","Back"],closePop),[action("table",2),action("chat",2),action("columns",2)][i],...sync],"compare-pop");
   },"table");
   return stack(div("cash-ledger",row(div("amount-due",note(heading),strong(yuan(total))),space(),chip(status)),row(label(["逐项核对","Line items"]),space(),tickAll),lines,
     summaryLine(["已核对","Checked"],yuan(sum)),summaryLine(["待核对","Remaining"],yuan(total-sum))),
@@ -2764,28 +2760,28 @@ function taskWorkspace(item){
 
 // The atlas suggests an interaction. Shareable fragments identify an app only.
 const invitations={
-  folder:["打开录音文件夹，试听三个点位的合成音频。","Open Audio and play a sample from each location."],
+  folder:["选中项目文件，把副本发到聊天草稿。","Select a project file and attach it to a chat draft."],
   note:["试着改一段展览导语，再调整字号。","Edit the exhibit text and change the font size."],
   table:["改一下可用数，看看成果幻灯片里的图表。","Change a clip count and check the results slide."],
   slides:["换个演示主题，写下备注，再放映一遍。","Try a theme, add notes and present the slides."],
   pdf:["翻到第二页，核对展板尺寸，写一条批注。","Check the poster size on page two and leave a note."],
   cloud:["比较手册的不同版本，试着恢复旧版。","Compare guide revisions and restore an earlier version."],
-  message:["查看邮件附件，找到展厅入口和电源。","Open the floor plan to find the entrance and outlets."],
+  message:["将场地预约回执带入社团展览备案。","Use the booking confirmation to file the exhibit."],
   chat:["引用一条消息，再去云盘确认手册版本。","Quote a message and check the guide revision in Drive."],
-  calendar:["周四有两项日程重叠，试着调整其中一项。","Move a Thursday event to resolve the overlap."],
-  pin:["选一条路线，跟着地图找到展厅南门。","Follow the route to the south entrance."],
+  calendar:["查看周四的冲突，按建议空档调整日程。","Move a Thursday event into a suggested free slot."],
+  pin:["按步行时间，给布展日程加个出发提醒。","Plan a walk to the hall and set a departure reminder."],
   columns:["选择借用设备和领取时段，生成模拟回执。","Choose equipment and a pickup slot for a sample slip."],
   app:["勾选本次需要的学籍字段，预览核验信息。","Choose which student record fields to preview."],
   bell:["把校园展览的开放时间加入日历。","Add an exhibition reminder to the calendar."],
   notice:["核对调课通知，再到课表里找新的上课时间。","Check the updated class time in the timetable."],
   book:["选两门课，对比一下学分和上课时间。","Shortlist two courses and compare credits and times."],
-  cap:["切换到第九周，看看哪门课调到了周四。","Switch to week 9 and find the class moved to Thursday."],
+  cap:["在学分进度中试算本学期还差几分。","Estimate remaining credits under Progress."],
   atom:["从研究报告打开原始统计，记下核对意见。","Open the source counts and leave an archive note."],
   journal:["筛选期刊等级，核对出版社与 CCF 目录页码。","Filter journals and compare publishers and CCF pages."],
   bulb:["放大结构示意图，回看各阶段的办理进度。","Enlarge a sketch and review its timeline."],
   tray:["查收场地确认邮件，再补齐活动申请材料。","Check the venue email and complete the filing."],
   home:["选好入住时段，给自己加一条日历提醒。","Choose a move-in slot and add a reminder."],
-  health:["核对模拟登记材料，查看电子回执。","Check a sample registration and view the receipt."],
+  health:["从学生事务领取在读证明，再补交材料。","Use an enrollment slip from Student Affairs to file missing documents."],
   wallet:["逐笔核对布展支出，再与预算表对账。","Check each expense against the budget sheet."],
   case:["查看活动地点，把已预约的活动加入日历。","Find the venue and add your booking to the calendar."]
 };
@@ -2814,6 +2810,851 @@ function openSharedApp(){
 window.addEventListener("hashchange",openSharedApp);
 queueMicrotask(openSharedApp);
 
+// The index, in-app launcher and search use the same record identifiers.
+const centerTrigger=get("#directory-open");
+centerTrigger.prepend(glyph("search"));
+centerTrigger.addEventListener("click",()=>showLauncher("apps",true));
+get("#quick-find").addEventListener("click",()=>showLauncher("apps",true));
+const recentlyOpened=[];
+function pruneRecent(app){
+  for(let i=recentlyOpened.length-1;i>=0;i--){
+    if(recentlyOpened[i].startsWith(app+":"))recentlyOpened.splice(i,1);
+  }
+}
+function remember(item){
+  const key=starId(item),pos=recentlyOpened.indexOf(key);
+  if(pos===0)return;
+  if(pos>0)recentlyOpened.splice(pos,1);
+  recentlyOpened.unshift(key);
+  if(recentlyOpened.length>16)recentlyOpened.pop();
+}
+function openLocation(app,id=0,returnTo=centerTrigger){
+  closePop();
+  if(appWindow.open){
+    if(route.app===app&&route.id===id){
+      if(appWindow.classList.contains("search-open"))showSearch(false);
+      paint(false);
+    }else jump(app,id);
+  }else{
+    const idx=appSets.findIndex(group=>group.some(el=>el.dataset.app===app));
+    if(idx===-1)return;
+    group=idx;
+    picked[idx]=appSets[idx].findIndex(el=>el.dataset.app===app);
+    renderAtlas();
+    openStudio({app,id},returnTo);
+  }
+}
+function recordsEverywhere(){
+  const all=allApps.flatMap(app=>records({app}));
+  return new Map(all.map(record=>[starId(record),record]));
+}
+const searchKey=value=>String(value??"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();
+function indexText(obj){
+  if(obj==null||typeof obj==="boolean")return "";
+  if(typeof obj==="object")return Object.values(obj).map(indexText).join(" ");
+  return String(obj);
+}
+function visibleText(obj){
+  if(obj==null||typeof obj==="boolean")return "";
+  if(Array.isArray(obj)&&obj.length===2&&obj.every(value=>typeof value==="string")&&/[\u4e00-\u9fff]/.test(obj[0])&&!/[\u4e00-\u9fff]/.test(obj[1]))return L(obj);
+  if(typeof obj==="object")return Object.values(obj).map(visibleText).filter(Boolean).join(" · ");
+  return String(obj);
+}
+function searchRecord(item){
+  const {app,taskKey,originalIndex:i}=item;
+  const title=displayTitle(item), tag=liveTag(item);
+  const prefix=taskKey?caseName(taskKey):L(item.label);
+  const description=appName(app)+" · "+prefix;
+  const state=taskKey?{}:work(app,i);
+  let info=item.data;
+  if(!taskKey&&app==="pin"){
+    const {distance,mins,door}=item.data;
+    info=[t("步行 "+distance+" 米",distance+" m walk"),t(mins+" 分钟",mins+" minutes"),door];
+  }
+  if(!taskKey)switch(app){
+    case "calendar":
+      if(state.events)info=state.events.map(event=>[event.slot,event.name,event.place,
+        event.buffer===undefined?null:clockLabel(routeTimes(event).leave)+t(" 出发"," departure")]);
+      break;
+    case "folder":
+      info=item.data.files.map(([,name,size],j)=>[state.names?.[j]||name,size]);break;
+    case "table":info=[item.data.head,sheetRows(i)];break;
+    case "note":info=state[language]||item.data;break;
+    case "cloud":info=[item.data,...(state.restores||[])];break;
+    case "message":info=[item.data,mailReceipts[i].name];break;
+    case "cap":
+      if(i===0){
+        const week=state.week||8;
+        info=[t(week===8?"第八周":"第九周","Week "+week),...[2,0,1].map(course=>meeting(course,week)).map(({name,when,place})=>[name,when,place])];
+      }
+      break;
+  }
+  const extra=["note","calendar","folder"].includes(app)?"":state.searchText;
+  const body=taskKey?item.paint().textContent:visibleText(info);
+  const content=[body,extra].filter(Boolean).join(" · ");
+  const head=searchKey([title,description,tag].join(" "));
+  return {item,title,description,tag,head,content,
+    text:searchKey([head,content,indexText(item.title),indexText(item.label),indexText(info),app].join(" "))};
+}
+function excerpt(value,words){
+  const s=String(value??""),base=searchKey(s);
+  const matches=words.map(w=>base.indexOf(w)).filter(i=>i>=0);
+  let start=matches.length?Math.max(0,Math.min(...matches)-24):0;
+  if(start>0){
+    const segment=s.indexOf(" · ",start);
+    if(segment>=0&&segment+3<Math.min(...matches))start=segment+3;
+    if(/[\uDC00-\uDFFF]/.test(s[start]))start++;
+  }
+  const end=Math.min(s.length,start+110);
+  return (start?"…":"")+s.slice(start,end)+(end<s.length?"…":"");
+}
+function highlight(el,text,words){
+  const raw=String(text),base=raw.toLowerCase();
+  if(!words.length){el.textContent=raw;return el;}
+  let start=0;
+  while(start<raw.length){
+    let pos=-1,size=0;
+    for(const w of words){
+      const found=base.indexOf(w,start);
+      if(found!==-1&&(pos===-1||found<pos)){pos=found;size=w.length;}
+    }
+    if(pos<0||!size){el.append(raw.slice(start));break;}
+    el.append(raw.slice(start,pos),n("mark","",raw.slice(pos,pos+size)));
+    start=pos+size;
+  }
+  return el;
+}
+function directoryRow(entry,words=[],extra=null){
+  const {item,title,description,tag,content}=entry;
+  const id=item.taskKey||item.originalIndex;
+  const line=div("directory-row");
+  const open=button(null,()=>{
+    if(item.app==="calendar"&&!item.taskKey)work("calendar","prefs").view="day";
+    if(item.app==="folder"&&!item.taskKey&&words.length){
+      const state=work("folder",id);
+      const pos=item.data.files.findIndex(([,name,size],j)=>{
+        const value=searchKey(indexText(state.names?.[j]||name)+" "+size);
+        return words.some(word=>value.includes(word));
+      });
+      if(pos!==-1)state.selected=pos;
+    }
+    if(item.app==="atom"&&!item.taskKey&&words.some(word=>searchKey(work("atom",id).notes).includes(word)))work("atom",id).view="notes";
+    openLocation(item.app,id);
+  },"","directory-record");
+  open.dataset.tone=theme[item.app];open.dataset.recordId=starId(item);
+  const text=div("directory-record-copy",highlight(strong(""),title,words),
+    highlight(note(""),description+" · "+tag,words));
+  if(words.length&&words.some(term=>searchKey(content).includes(term)))text.append(highlight(span("","match-excerpt"),excerpt(content,words),words));
+  open.append(div("switch-emblem",glyph(item.app)),text);
+  if(item.taskKey)open.append(chip(["推演","Task"]));
+  if(!extra)open.append(glyph("right"));
+  line.append(open);
+  if(extra)line.append(extra);
+  return line;
+}
+function appGrid(matches){
+  const groupsRoot=div("switch-results");
+  appSets.forEach((apps,index)=>{
+    const name=clusters[index].getAttribute("aria-label");
+    const keys=apps.map(el=>el.dataset.app).filter(k=>matches.every(w=>searchKey(appName(k)+" "+name+" "+k).includes(w)));
+    if(!keys.length)return;
+    const grid=div("switch-grid");
+    for(const key of keys){
+      const pick=button(null,()=>openLocation(key,lastOpened.get(key)??0),"","switch-item");
+      pick.dataset.openApp=key;
+      pick.dataset.tone=theme[key];
+      pick.append(div("switch-emblem",glyph(key)),span(appName(key)));
+      grid.append(pick);
+    }
+    groupsRoot.append(n("h3","studio-label",name),grid);
+  });
+  return groupsRoot;
+}
+function showLauncher(mode,focusSearch=false){
+  const tabs=[["apps",["应用","Apps"],"apps"],["recent",["最近","Recent"],"time"],["saved",["收藏","Starred"],"star"],["papers",["材料夹","Files"],"folder"]];
+  let selected=typeof mode==="string"?mode:"apps";
+  const filter=input(["搜索应用、资料或推演","Search apps, records and tasks"],"",false,90);
+  filter.id="campus-search";filter.type="search";
+  filter.placeholder=t("搜索应用、资料或推演，例如「南门」","Search apps or records, e.g. “south entrance”");
+  const announce=span("","directory-status");
+  announce.setAttribute("role","status");
+  const nav=div("directory-nav"),result=div("directory-results");
+  const catalog=recordsEverywhere();
+  let index;
+  function switchTo(key){
+    selected=key;filter.value="";show();
+  }
+  for(const [key,name,icon] of tabs){
+    const el=button(name,()=>switchTo(key),icon);
+    el.dataset.section=key;
+    nav.append(el);
+  }
+  const examples=div("search-examples",note(["试试","Try"]));
+  for(const text of [["南门","South entrance"],["彩排","Rehearsal"],["报销","Claim"]]){
+    examples.append(button(text,()=>{filter.value=L(text);show();if(!mobile.matches)filter.focus();},"","search-example"));
+  }
+  const header=div("directory-header",div("directory-search",glyph("search"),filter),nav);
+  function show(){
+    const words=searchKey(filter.value).split(" ").filter(Boolean);
+    result.replaceChildren();
+    result.scrollTop=0;
+    content.scrollTop=0;
+    for(const el of nav.children)pressed(el,!words.length&&el.dataset.section===selected);
+    if(words.length){
+      index ||= [...catalog.values()].map(searchRecord);
+      const matches=index.filter(entry=>words.every(word=>entry.text.includes(word)));
+      const weight=entry=>words.reduce((n,w)=>n+(searchKey(entry.title).includes(w)?3:entry.head.includes(w)?2:0),0);
+      matches.sort((a,b)=>weight(b)-weight(a));
+      const apps=appGrid(words),buttons=[...apps.querySelectorAll("[data-open-app]")],count=buttons.length;
+      const covered=new Set([...buttons.map(el=>el.dataset.openApp),...matches.map(entry=>entry.item.app)]).size;
+      announce.textContent=t(covered+" 个应用 · "+matches.length+" 条资料",
+        covered+(covered===1?" app · ":" apps · ")+matches.length+(matches.length===1?" record":" records"));
+      result.append(div("directory-heading",announce,button(["清空搜索","Clear"],()=>{switchTo(selected);filter.focus();},"close","minor")));
+      if(count)result.append(apps);
+      if(matches.length)result.append(div("directory-list",...matches.map(entry=>directoryRow(entry,words))));
+      if(!count&&!matches.length)result.append(div("studio-empty",glyph("search"),strong(["没有符合条件的内容","No matches"]),examples));
+    }else if(selected==="apps"){
+      result.append(appGrid([]),examples);
+    }else if(selected==="papers"){
+      result.append(paperShelf());
+    }else{
+      const recent=selected==="recent";
+      const ids=(recent?recentlyOpened:[...starred]).filter(k=>catalog.has(k));
+      if(!ids.length){
+        result.append(div("studio-empty",glyph(recent?"time":"star"),strong(recent?["还没打开过资料","No recent records"]:["还没有收藏","No stars yet"]),
+          hint(recent?["这里会保留最近打开的 16 条资料，刷新后清空。","Your last 16 records appear here until you reload."]:["点资料标题旁的星标，即可在这里查看。","Use the star beside a record’s title to save it here."]),
+          button(["浏览应用","Browse apps"],()=>switchTo("apps"),"apps")));
+        return;
+      }
+      const legend=recent?t("最近打开","Recently opened"):t("我的收藏","Starred records");
+      const pieces=ids.map(id=>{
+        const remove=tool(recent?"close":"star",recent?["移除历史","Remove from recent"]:["取消收藏","Unstar"],()=>{
+          if(recent)recentlyOpened.splice(recentlyOpened.indexOf(id),1);
+          else{
+            starred.delete(id);
+            if(appWindow.open){
+              favoriteOnly=false;renderList();
+              if(id===starId(active)){
+                const b=recordDeck.querySelector(".record-star");pressed(b,false);nameControl(b,["收藏","Star"]);
+              }
+            }
+          }
+          const top=result.scrollTop;show();result.scrollTop=top;
+          nav.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+        },"minor");
+        if(!recent)pressed(remove,true);
+        return directoryRow(searchRecord(catalog.get(id)),[],remove);
+      });
+      result.append(div("directory-heading",strong(legend+" · "+ids.length),recent?button(["清空记录","Clear recent"],()=>{recentlyOpened.length=0;show();},"reset","minor"):null),div("directory-list",...pieces));
+    }
+  }
+  filter.addEventListener("input",show);
+  const body=div("directory",header,result);
+  popup(["应用中心","App center"],body,[],"switch-grid-pop");
+  show();
+  if(focusSearch||!mobile.matches)filter.focus();
+  popKeys=e=>{
+    if(e.isComposing)return;
+    const targets=[...result.querySelectorAll(".switch-item,.directory-record,.paper-item,.search-example")];
+    if(e.key==="Enter"&&e.target===filter){e.preventDefault();targets.find(el=>!el.classList.contains("search-example"))?.click();return;}
+    if(e.key==="Escape"&&filter.value){e.preventDefault();switchTo(selected);filter.focus();return;}
+    if(!["ArrowUp","ArrowDown"].includes(e.key))return;
+    const i=targets.indexOf(e.target);
+    if(i===-1&&e.target!==filter)return;
+    e.preventDefault();
+    const next=i+(e.key==="ArrowUp"?-1:1);
+    if(next<0)filter.focus();else targets[next]?.focus();
+  };
+}
+document.addEventListener("keydown",event=>{
+  if(event.defaultPrevented||event.isComposing||event.repeat||!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=="k")return;
+  if(pop.open){
+    const box=pop.querySelector("#campus-search");
+    if(box){event.preventDefault();box.focus();box.select();}
+    return;
+  }
+  if(!appWindow.open){
+    if(document.querySelector("dialog[open]"))return;
+    const b=get("#atlas").getBoundingClientRect();
+    if(b.top>innerHeight*.5||b.bottom<innerHeight*.5)return;
+  }
+  event.preventDefault();showLauncher("apps",true);
+});
+
+// A snapshot is made when a file is attached. Nothing is read from the visitor's device.
+function projectFile(folder,index){
+  const [icon,originalName,size]=source("folder",folder).data.files[index];
+  const name=work("folder",folder).names?.[index]||originalName;
+  const file={icon,name,size,folder,index};
+  if(icon==="note"){
+    const doc=source("note",0).data;
+    const copy=work("note",0)[language];
+    file.text=copy?{...copy}:{heading:doc.heading,body:doc.body,callout:doc.callout};
+  }else if(icon==="table"||icon==="picture"){
+    file.head=source("table",0).data.head;
+    file.rows=sheetRows(0);
+  }else if(icon==="slides"){
+    file.deck=[0,1,2].map(slideData);file.rows=sheetRows(0);
+  }else if(icon==="pdf")file.pages=appExamples.pdf.entries.map(entry=>entry.data);
+  return file;
+}
+function previewCopy(file){
+  const {name,icon,size}=file;
+  if(icon==="audio")return audioPopup(name,file.folder===1?file.index:3);
+  const area=stack(row(chip(["附件副本","Attachment copy"]),space(),note(size)));
+  if(file.text){
+    const {heading,body,callout}=file.text;
+    area.append(div("copy-document",n("h3","",heading),para(body),para(callout)));
+  }
+  if(icon==="picture")area.append(listeningPoints(file.rows));
+  else if(file.head)area.append(sampleTable(file,true));
+  if(file.pages){
+    file.pages.forEach(entry=>area.append(div("copy-section",strong(entry.heading),para(entry.body),hint(entry.callout))));
+  }
+  if(file.deck){
+    let i=0;
+    const slide=div("show-canvas"),bar=segment([[0,"01"],[1,"02"],[2,"03"]],0,show);
+    function show(index){
+      i=index;
+      const page=sampleSlide(file.deck[i],i,file.rows);
+      page.querySelector("h4").setAttribute("aria-level","3");
+      slide.replaceChildren(page);
+      [...bar.children].forEach((b,j)=>pressed(b,j===i));
+    }
+    show(0);area.append(bar,slide);
+  }
+  area.append(hint(["显示添加附件时的内容。修改工作文件不会改动这份副本。","This copy keeps the contents from when the attachment was added."]));
+  popup(name,area,[button(["关闭","Close"],closePop)],"compare-pop");
+}
+function attachedCopy(file,remove){
+  const open=button(null,()=>previewCopy(file),"","copy-open");
+  open.append(div("file-emblem",glyph(file.icon)),div("inspect-title",strong(file.name),note(file.size)),glyph("eye"));
+  return div("attached-copy",open,remove?tool("close",["移除附件","Remove attachment"],remove):null);
+}
+function filePicker(onPick){
+  const area=div("attach-files");
+  const tabs=segment([0,1,2].map(i=>[i,source("folder",i).label]),0,show);
+  function show(i){
+    [...tabs.children].forEach((b,j)=>pressed(b,j===i));
+    area.replaceChildren();
+    source("folder",i).data.files.forEach((_,j)=>{
+      const file=projectFile(i,j);
+      const pick=button(null,()=>{closePop();onPick(file);},"","pick-project-file");
+      pick.dataset.fileKind=file.icon;
+      pick.append(div("file-emblem",glyph(file.icon)),div("inspect-title",strong(file.name),note(file.size)),glyph("add"));
+      area.append(pick);
+    });
+  }
+  show(0);
+  popup(["选择附件","Choose attachment"],stack(tabs,area,hint(["每条消息可附一个项目文件。文件和消息仅在本页模拟。","Attach one project file. Files and messages stay on this page."])),
+    [button(["取消","Cancel"],closePop)],"picker-pop");
+}
+function attachControl(state,changed){
+  const slot=div("draft-copy");
+  function changeFile(file){
+    state.draftFile=file;render();changed();
+  }
+  const add=button(["添加附件","Attach"],()=>filePicker(changeFile),"clip","attach-control");
+  function render(){
+    const file=state.draftFile;
+    slot.hidden=!file;
+    slot.replaceChildren();
+    if(file)slot.append(attachedCopy(file,()=>changeFile(null)));
+    add.replaceChildren(glyph("clip"),span(file?["更换附件","Replace"]:["添加附件","Attach"]));
+  }
+  render();
+  return {add,slot,render};
+}
+function shareProjectFile(folder,index){
+  const file=projectFile(folder,index);
+  const options=div("share-choices");
+  const tab=segment([["chat",["聊天","Chat"],"chat"],["message",["邮件","Email"],"message"]],"chat",show);
+  function show(app){
+    [...tab.children].forEach((b,j)=>pressed(b,j===(app==="chat"?0:1)));
+    options.replaceChildren();
+    appExamples[app].entries.forEach((item,i)=>{
+      const state=work(app,i),existing=state.draftFile;
+      const select=button(null,()=>{
+        function insert(){
+          state.draftFile=file;
+          jump(app,i);
+          const draft=recordDeck.querySelector("textarea");
+          if(draft){draft.focus({preventScroll:true});draft.scrollIntoView({block:"nearest"});}
+          say(["已添加到草稿，等待确认","Attached to draft"]);
+        }
+        if(existing)ask(["更换草稿附件","Replace draft attachment"],t("替换「"+L(existing.name)+"」？原草稿文字会保留。","Replace “"+L(existing.name)+"”? The draft text will stay."),["替换","Replace"],insert);
+        else insert();
+      },"","share-recipient");
+      const name=app==="message"?item.data.from:item.label;
+      select.append(span(L(name).slice(0,1),"role-emblem"),div("inspect-title",strong(name),note(item.title)));
+      if(existing)select.append(glyph("clip"));
+      select.append(glyph("right"));options.append(select);
+    });
+  }
+  show("chat");
+  popup(["添加到草稿","Attach to draft"],stack(row(glyph(file.icon),strong(file.name)),tab,options,
+    hint(["选择会话或邮件，文件将放入回复框。你可以预览后再模拟发送。","Choose a thread, preview the file in the draft, then post it locally."])),[],"picker-pop");
+}
+// Filing cabinet. Service receipts are derived from the corresponding in-memory booking.
+const mailReceipts=[
+  {id:"venue",name:["场地预约回执","Venue confirmation"],rows:[
+    [["场地","Venue"],["回声展厅 · 南门","Echo Hall · South entrance"]],[["布展","Setup"],["周五 14:00–16:00","Fri 14:00–16:00"]],[["开放","Entry"],["周六 09:30–16:00","Sat 09:30–16:00"]],[["状态","Status"],["场地服务台已确认","Confirmed by venue desk"]]]},
+  {id:"equipment",name:["器材借用回执","Equipment reservation"],rows:[
+    [["物品","Item"],["备用耳机 × 1","Spare headphones × 1"]],[["领取","Pickup"],["周五 09:00–10:00 · 东窗","Fri 09:00–10:00 · East desk"]],[["归还","Return"],["周一 12:00 前 · 西窗","Mon before 12:00 · West desk"]]]},
+  {id:"shifts",name:["讲解排班表","Guide shifts"],rows:[
+    [["早班","Early"],"09:15–13:00"],[["午班","Late"],"12:45–16:15"],[["交接","Handoff"],["12:45–13:00 · 服务台","12:45–13:00 · Help desk"]]]}
+].map((item,i)=>({...item,app:"message",index:i}));
+function applicationSlip(app,index){
+  const {label,data}=source(app,index);
+  const proof=app==="tray"&&index===1;
+  const rows=proof?source("app",0).data.facts.slice():[[["批次或期限","Batch or deadline"],data.deadline],
+    ...data.items.map(([name])=>[name,["已核对","Checked"]])];
+  return {id:app+index,app,index,name:label,rows};
+}
+function availablePapers(){
+  const list=[];
+  for(const app of ["tray","health","columns","home"]){
+    for(let i=0;i<3;i++){
+      const state=work(app,i);
+      if(state.slip)list.push(state.slip);
+      else if(state.filed||(app==="health"&&i===1))list.push(applicationSlip(app,i));
+    }
+  }
+  return [...list,...mailReceipts];
+}
+function applyPaper(file,app,i){
+  const receiving=work(app,i);
+  if(!receiving.filed){
+    const data=source(app,i).data;
+    const checked=(receiving.checked ||= data.items.map(item=>item[1]));
+    checked[2]=true;receiving.imported=file;
+  }
+  openLocation(app,i);
+  say(receiving.filed?["已完成办理","Already filed"]:["已带入材料，请核对","Attached for review"]);
+}
+function openPaper(file,backToShelf=false,actionsAllowed=true){
+  const buttons=[];
+  if(backToShelf)buttons.push(button(["材料夹","Files"],()=>showLauncher("papers"),"left"));
+  const target=file.id==="venue"?["tray",0,["用于展览备案","Use for exhibit"]]:
+    file.id==="tray1"?["health",2,["用于材料补交","Use for filing"]]:null;
+  if(actionsAllowed){
+    if(backToShelf)buttons.push(button(["查看来源","Source"],()=>openLocation(file.app,file.index),file.app));
+    if(target&&!work(target[0],target[1]).filed)buttons.push(primary(target[2],()=>applyPaper(file,target[0],target[1]),"clip"));
+  }
+  if(!buttons.length)buttons.push(primary(["关闭","Close"],closePop));
+  const cap=["合成示例，仅供本页操作，无证明效力。","Synthetic example for this page only. Not valid as proof."];
+  popup(file.name,receipt(file.name,file.rows,cap),buttons,"paper-detail");
+}
+function paperShelf(){
+  const box=stack(hint(["邮件回执和在本页办好的材料集中放在这里。刷新后恢复初始示例。","Find email confirmations and completed forms here. Reload to restore the examples."]));
+  const all=availablePapers();
+  for(const fromMail of [false,true]){
+    const records=all.filter(f=>(f.app==="message")===fromMail);
+    if(!records.length)continue;
+    const files=div("directory-list");
+    for(const file of records){
+      const open=button(null,()=>openPaper(file,true),"","paper-item");
+      open.dataset.paper=file.id;
+      open.dataset.tone=theme[file.app];
+      open.append(div("switch-emblem",glyph(file.app)),div("inspect-title",strong(file.name),note(appName(file.app)+" · "+L(source(file.app,file.index).title))),glyph("right"));
+      files.append(open);
+    }
+    box.append(div("paper-group",n("h3","studio-label",fromMail?["邮件资料","From mail"]:["办事回执","Service receipts"]),files));
+  }
+  return box;
+}
+function paperControl(item,state,i){
+  const fromMail=item.app==="tray"&&i===0;
+  if(!fromMail&&!(item.app==="health"&&i===2))return null;
+  if(state.imported){
+    return div("proof-linked",glyph("clip"),strong(state.imported.name),space(),button(["查看","View"],()=>openPaper(state.imported,false,false),"eye","proof-preview"),
+      state.filed?null:tool("close",["移除材料","Detach"],()=>{state.checked[2]=false;delete state.imported;update();}));
+  }
+  if(state.filed)return null;
+  const file=fromMail?mailReceipts[0]:availablePapers().find(v=>v.id==="tray1");
+  const text=fromMail?["从确认邮件带入回执","Use email confirmation"]:["带入在读证明","Use enrollment proof"];
+  return file?button(text,()=>openPaper(file),"clip","bring-proof"):action("tray",1,["先办理在读证明","Get enrollment proof"]);
+}
+
+// Local clock times for these three synthetic days. No device calendar access.
+const minutesOf=time=>Number(time.slice(0,2))*60+Number(time.slice(-2));
+const clockLabel=minutes=>pad(Math.floor(minutes/60))+":"+pad(minutes%60);
+const timePair=event=>event.slot.split("–").map(minutesOf);
+const intervalsTouch=([a,b],[x,y])=>a<y&&x<b;
+function timeBlocks(events){
+  const points=new Map();
+  for(const event of events){
+    const [a,b]=timePair(event);
+    points.set(a,(points.get(a)||0)+1);points.set(b,(points.get(b)||0)-1);
+  }
+  let count=0,last=0,minutes=0;
+  const parts=[];
+  for(const [time,change] of [...points].sort((a,b)=>a[0]-b[0])){
+    if(count>0){
+      minutes+=time-last;
+      parts.push({start:last,end:time,count});
+    }
+    count+=change;
+    last=time;
+  }
+  return {parts,minutes};
+}
+function agendaBar(events,clashes,i,edit){
+  const {parts,minutes}=timeBlocks(events);
+  const overlap=clashes.filter(Boolean).length;
+  const resolve=button(["调整冲突","Reschedule"],()=>{
+    const index=events.findIndex((entry,k)=>events.slice(0,k).some(first=>intervalsTouch(timePair(entry),timePair(first))));
+    if(index>=0)edit(index);
+  },"time","resolve-clash");
+  const summary=div("availability");
+  const caption=row(strong(source("calendar",i).label),note(t(events.length+" 项 · 忙碌 "+minutes+" 分钟",events.length+" events · "+minutes+" min busy")),space(),
+    overlap?chip(t(overlap+" 项冲突",overlap+" overlapping"),"warn"):chip(["无冲突","No overlap"]),overlap?resolve:null);
+  summary.append(caption);
+  if(!parts.length)return summary;
+  const start=Math.max(0,Math.floor((parts[0].start-15)/30)*30);
+  const end=Math.min(1440,Math.ceil((parts[parts.length-1].end+15)/30)*30);
+  const step=[15,30,60,120,180,240,360].find(n=>(end-start)/n<=5);
+  const rail=div("time-rail"),ticks=div("time-ticks");
+  const percent=duration=>100*duration/(end-start)+"%";
+  for(const span of parts){
+    const mark=n("i",span.count>1?"overbooked":"");
+    mark.style.left=percent(span.start-start);mark.style.width=percent(span.end-span.start);
+    rail.append(mark);
+  }
+  for(let time=start;time<=end;time+=step){
+    if(time!==start&&time!==end&&end-time<step*.65)break;
+    const tick=span(clockLabel(time));tick.style.left=percent(time-start);
+    if(time===end)tick.className="at-end";
+    ticks.append(tick);
+  }
+  if(!ticks.querySelector(".at-end"))ticks.append(span(clockLabel(end),"at-end"));
+  const scale=div("time-scale",rail,ticks);
+  scale.setAttribute("aria-hidden","true");
+  summary.append(scale);
+  return summary;
+}
+// Choose the earliest later opening on the selected day. If none, offer the last earlier gap.
+function nearbySlot(blocked,start,duration){
+  const {parts}=timeBlocks(blocked);
+  const low=Math.min(8*60,start),high=Math.max(20*60,start+duration);
+  let cursor=low,earlier;
+  const gaps=[];
+  for(const {start:a,end:b} of parts){
+    if(b<=low||a>=high)continue;
+    if(a>cursor)gaps.push([cursor,a]);
+    cursor=Math.max(cursor,b);
+  }
+  if(high>cursor)gaps.push([cursor,high]);
+  for(const [a,b] of gaps){
+    if(b-a<duration)continue;
+    if(a>=start)return [a,a+duration];
+    if(b<=start)earlier=[b-duration,b];
+  }
+  return earlier;
+}
+function editAgendaItem(i,index,slot){
+  const events=eventsFor(i),orig=events[index];
+  const [from,to]=(orig?.slot||slot||"12:00–12:30").split("–");
+  const title=input(["日程名称","Event"],orig?L(orig.name):"",false,60);
+  const place=input(["地点","Location"],orig?L(orig.place):"",false,50);
+  const a=input(["开始","Start"],from), b=input(["结束","End"],to);
+  a.type=b.type="time";
+  const error=para("","studio-error");
+  error.setAttribute("role","status");
+  const day=select(["日期","Day"],[0,1,2].map(d=>[d,source("calendar",d).label]),i,check);
+  const alternative=div("slot-alternative"),duration=note("");
+  function check(){
+    const valid=a.value&&b.value&&b.value>a.value;
+    error.textContent="";duration.textContent="";alternative.replaceChildren();
+    if(!valid){error.textContent=t("结束时间必须晚于开始时间。","End time must be after start.");return false;}
+    const interval=[minutesOf(a.value),minutesOf(b.value)],length=interval[1]-interval[0];
+    duration.textContent=t(length+" 分钟",length+" min");
+    const other=eventsFor(+day.value).filter(event=>event!==orig);
+    const clash=other.find(event=>intervalsTouch(timePair(event),interval));
+    if(clash){
+      error.textContent=t("与「"+L(clash.name)+"」"+clash.slot+" 重叠，仍可保存。","Overlaps “"+L(clash.name)+"” "+clash.slot+". You can still save.");
+      const next=nearbySlot(other,interval[0],length);
+      if(next){
+        const value=next.map(clockLabel);
+        const use=button(t("改到 ","Move to ")+value.join("–"),()=>{[a.value,b.value]=value;check();a.focus();},"time","suggest-time");
+        alternative.append(use,hint(["保留原时长，保存后生效。","Same duration. Save to apply."]));
+      }else alternative.append(hint(["当日 08:00–20:00 没有足够空档，可改选日期。","No space between 08:00 and 20:00. Try another day."]));
+    }
+    return true;
+  }
+  function finish(message,destination=i){
+    for(const day of new Set([i,destination])){
+      const entries=eventsFor(day);
+      entries.sort((a,b)=>a.slot.localeCompare(b.slot));
+      work("calendar",day).searchText=entries.map(x=>[L(x.name),x.slot,L(x.place)].join(" ")).join(" ");
+    }
+    closePop();
+    if(destination!==i){visit({app:"calendar",id:destination});say(message);}
+    else update(message);
+  }
+  a.oninput=b.oninput=check;check();
+  const buttons=[];
+  if(orig)buttons.push(button(["删除日程","Delete event"],()=>ask(["删除日程","Delete event"],L(orig.name)+" · "+orig.slot,["删除","Delete"],()=>{
+    events.splice(index,1);finish(["日程已删除","Event deleted"]);
+  }),"trash","danger"));
+  buttons.push(primary(["保存日程","Save event"],()=>{
+    if(!check())return;
+    if(!title.value.trim()){error.textContent=t("请填写日程名称。","Enter an event name.");title.focus();return;}
+    const event={slot:a.value+"–"+b.value,name:title.value.trim(),place:place.value.trim()||"—"};
+    let canceled=false;
+    if(orig){
+      if(title.value===L(orig.name))event.name=orig.name;
+      if(place.value===L(orig.place))event.place=orig.place;
+      if(orig.buffer!==undefined){
+        if(destinationId(event.place)===destinationId(orig.place)&&routeTimes(event,orig.buffer).leave>=0)event.buffer=orig.buffer;
+        else canceled=true;
+      }
+      events.splice(index,1);
+    }
+    eventsFor(+day.value).push(event);
+    finish(canceled?["日程已更新，原路线提醒已移除","Event updated. The old trip reminder was removed."]:["日历已更新","Calendar updated"],+day.value);
+  },"tick"));
+  popup(orig?["编辑日程","Edit event"]:["新建日程","New event"],
+    stack(fieldBox(["日程名称","Event"],title),row(day,space(),duration),
+      div("time-pair",fieldBox(["开始","Start"],a),fieldBox(["结束","End"],b)),
+      error,alternative,fieldBox(["地点","Location"],place)),buttons,"agenda-edit");
+  if(!orig)title.focus();
+}
+
+// Walks belong to their event. Moving an event therefore moves its reminder.
+function destinationId(place){
+  const value=searchKey(L(place));
+  return [0,1,2].find(k=>{
+    const names=source("calendar",1).data.events[2-k][2];
+    return names.some(name=>searchKey(name)===value);
+  });
+}
+function routeEvents(routeId){
+  return [0,1,2].flatMap(day=>eventsFor(day).map(event=>({event,day}))).filter(({event})=>{
+    const id=destinationId(event.place);
+    return id!==undefined&&(routeId===undefined?event.buffer!==undefined:id===routeId);
+  });
+}
+function routeTimes(event,buffer=event.buffer){
+  const id=destinationId(event.place);
+  const {mins}=source("pin",id).data;
+  const [start]=timePair(event);
+  const leave=start-mins-buffer;
+  return {id,leave,arrive:start-buffer,start,mins};
+}
+function routePlanner(routeId,requested){
+  const matches=routeEvents(routeId),data=source("pin",routeId);
+  if(!matches.length){
+    popup(["出发提醒","Departure reminder"],stack(strong(data.title),
+      hint(["这三天没有在此处开始的日程。请在日历中添加这个地点。","No event starts here in these three days. Add one in Calendar."]),
+      summaryLine(["地点","Location"],source("calendar",1).data.events[2-routeId][2],"pin")),
+      [action("calendar",1)]);
+    return;
+  }
+  let index=Math.max(0,matches.findIndex(m=>m.event===requested));
+  const titles=matches.map(({event,day},j)=>[j,L(source("calendar",day).label)+" · "+event.slot.slice(0,5)+" "+L(event.name)]);
+  const pick=select(["选择日程","Choose event"],titles,index,value=>{index=+value;draw(true);});
+  const early=select(["提前到达","Arrive early"],[0,5,10,15,30].map(n=>[n,n?t(n+" 分钟",n+" min"):t("准时到达","Just in time")]),0,()=>draw(false));
+  const times=div("trip-times"),warn=para("","studio-error");
+  warn.setAttribute("role","status");
+  times.setAttribute("aria-live","polite");
+  const save=primary(["添加到日历","Add to calendar"],()=>apply(false),"bell");
+  const clear=button(["移除提醒","Remove reminder"],()=>apply(true),"trash","danger");
+  function apply(remove){
+    const {event,day}=matches[index];
+    if(remove)delete event.buffer;else event.buffer=+early.value;
+    work("calendar","prefs").view="day";
+    openLocation("calendar",day);
+    const card=recordDeck.querySelectorAll(".agenda-item")[eventsFor(day).indexOf(event)];
+    card?.scrollIntoView({block:"nearest"});
+    say(remove?["出发提醒已移除","Reminder removed"]:["出发时间已记入日历","Departure added to Calendar"]);
+  }
+  function draw(reset){
+    const {event,day}=matches[index];
+    if(reset)early.value=String(event.buffer??5);
+    const {leave,arrive,start}=routeTimes(event,+early.value);
+    const conflict=eventsFor(day).find(e=>e!==event&&intervalsTouch([leave,start],timePair(e)));
+    clear.hidden=event.buffer===undefined;
+    save.lastElementChild.textContent=clear.hidden?t("添加到日历","Add to calendar"):t("更新提醒","Update reminder");
+    save.disabled=leave<0;
+    times.replaceChildren();
+    for(const [value,name] of [[leave,["出发","Leave"]],[arrive,["到达","Arrive"]],[start,["开始","Start"]]]){
+      times.append(div("trip-stage",note(name),strong(value>=0?clockLabel(value):"—")));
+    }
+    warn.textContent=leave<0?t("出发时间早于当天零点，请调整提前量或日程。","Departure is before midnight. Adjust the buffer or event."):
+      conflict?t("路程与「"+L(conflict.name)+"」重叠。","This walk overlaps “"+L(conflict.name)+"”."):"";
+  }
+  draw(true);
+  const {distance,mins,door}=data.data;
+  popup(["出发提醒","Departure reminder"],stack(
+    row(glyph("pin"),strong(data.title)),
+    note(t(distance+" 米 · 步行 "+mins+" 分钟 · ",distance+" m · "+mins+" min walk · ")+L(door)),
+    fieldBox(["选择日程","Choose event"],pick),fieldBox(["提前到达","Arrive early"],early),times,warn,
+    hint(["提醒仅显示在本页日历，改期后会自动重算。","This reminder stays in the demo calendar and follows schedule changes."])),
+    [clear,save],"trip-planner");
+}
+function walkSummary(event,day){
+  const {leave,id}=routeTimes(event);
+  const line=L(source("calendar",day).label)+" "+clockLabel(leave)+" · "+L(source("pin",id).title);
+  const buttonOpen=button(null,()=>routePlanner(id,event),"pin","linked-item");
+  buttonOpen.append(div("inspect-title",strong(event.name),note(line)));
+  return row(buttonOpen,tool("trash",["移除提醒","Remove reminder"],()=>{delete event.buffer;update(["已移除","Removed"]);}));
+}
+
+// Undo steps are shared by spreadsheet edits and payment reconciliation.
+// Only changed numeric cells are stored. Source rows are never modified.
+function checkpoint(state){
+  const undo=(state.undo ||= []);
+  if(undo.length>=50)undo.shift();
+  undo.push({...state.edits});
+  state.redo=[];
+}
+function sheetHistory(state){
+  const undo=tool("undo",["撤销 (Ctrl+Z)","Undo (Ctrl+Z)"],()=>step(false),"undo-sheet");
+  const redo=tool("redo",["重做 (Ctrl+Shift+Z)","Redo (Ctrl+Shift+Z)"],()=>step(true),"redo-sheet");
+  const restore=button(["还原数值","Restore"],()=>{
+    checkpoint(state);delete state.edits;update(["已还原，可撤销","Restored. Undo is available."]);
+  },"reset","restore-sheet");
+  function refresh(){
+    undo.disabled=!state.undo?.length;
+    redo.disabled=!state.redo?.length;
+    restore.disabled=!Object.keys(state.edits||{}).length;
+  }
+  function step(forward,ref){
+    const back=state[forward?"redo":"undo"];
+    if(!back?.length)return;
+    const other=forward?"undo":"redo";
+    (state[other]||=[]).push({...state.edits});
+    state.edits=back.pop();
+    update(forward?["已重做","Redone"]:["已撤销","Undone"]);
+    if(ref)recordDeck.querySelector('[data-cell="'+ref+'"]')?.focus({preventScroll:true});
+  }
+  function keyboard(e){
+    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing)return;
+    const key=e.key.toLowerCase();
+    if(key==="z"||key==="y"){
+      e.preventDefault();step(key==="y"||e.shiftKey,e.target.dataset.cell);
+    }
+  }
+  refresh();
+  return {refresh,keyboard,tools:div("sheet-tools",undo,redo,restore)};
+}
+function cellValue(text){
+  const normal=String(text).normalize("NFKC").trim();
+  return /^\d{1,5}$/.test(normal)?Number(normal):null;
+}
+function putNumber(i,state,r,c,value){
+  const key=r+""+c;
+  if(source("table",i).data.rows[r][c]===value){if(state.edits)delete state.edits[key];}
+  else (state.edits||={})[key]=value;
+}
+function bindSheetCell(input,ref,r,c,context){
+  const {i,state,history,error,numbers,values,inspect,calculate}=context;
+  let editing=false;
+  function change(row,col,value){
+    if(value===numbers[row][col])return false;
+    if(!editing){checkpoint(state);editing=true;}
+    numbers[row][col]=value;
+    putNumber(i,state,row,col,value);
+    return true;
+  }
+  input.addEventListener("focus",()=>{editing=false;inspect(ref,input.value);input.select();});
+  input.addEventListener("input",()=>{
+    const value=cellValue(input.value);
+    inspect(ref,input.value);
+    input.setAttribute("aria-invalid",String(value===null));
+    if(value!==null){change(r,c,value);calculate();}
+    else error.textContent=t("请输入 0–99999 的整数，暂时保留上一个数值。","Use a whole number from 0 to 99999. Previous value retained.");
+  });
+  input.addEventListener("blur",()=>{
+    input.value=String(numbers[r][c]);
+    input.removeAttribute("aria-invalid");
+    inspect(ref,input.value);
+    calculate();
+  });
+  input.addEventListener("paste",e=>{
+    if(!e.clipboardData)return;
+    e.preventDefault();
+    const pasted=e.clipboardData.getData("text/plain").replace(/\r\n?/g,"\n").replace(/\n$/,"");
+    const rows=pasted.split("\n").map(row=>row.split("\t").map(cellValue));
+    const width=rows[0].length;
+    if(r+rows.length>values.length||c+width>3||rows.some(row=>row.length!==width||row.includes(null))){
+      error.textContent=t("未粘贴。请选取 B2:C4 内能放下的矩形区域，每格为 0–99999 的整数。","Nothing pasted. Use a rectangle of whole numbers from 0 to 99999 that fits B2:C4.");
+      return;
+    }
+    editing=false;
+    for(const [dr,row] of rows.entries())for(const [dc,value] of row.entries()){
+      change(r+dr,c+dc,value);
+      values[r+dr][c+dc-1].value=String(value);
+    }
+    editing=false;
+    input.removeAttribute("aria-invalid");
+    calculate();inspect(ref,input.value);input.select();
+    const count=rows.length*width;
+    say(t("已粘贴 "+count+" 个单元格","Pasted "+count+" cell"+(count===1?"":"s")));
+  });
+  input.addEventListener("keydown",e=>{
+    if(e.isComposing)return;
+    if(["Enter","ArrowDown","ArrowUp"].includes(e.key)){
+      e.preventDefault();
+      const diff=e.key==="ArrowUp"||e.key==="Enter"&&e.shiftKey?-1:1;
+      values[(r+diff+values.length)%values.length][c-1].focus();
+    }
+  });
+}
+function billMismatches(){
+  const rows=sheetRows(2);
+  return source("wallet",0).data.items.map(([,amount],j)=>({
+    name:rows[j][0],before:rows[j][2],after:amount,j
+  })).filter(item=>item.before!==item.after);
+}
+function reconcileBill(){
+  const differences=billMismatches();
+  if(!differences.length)return;
+  const rows=differences.map(item=>[item.name,yuan(item.before),yuan(item.after)]);
+  const table=sampleTable({head:[["项目","Item"],["表格实付","Sheet"],["账单实付","Bill"]],rows});
+  function apply(){
+    const state=work("table",2);
+    checkpoint(state);
+    for(const line of differences)putNumber(2,state,line.j,2,line.after);
+    state.view="grid";
+    openLocation("table",2);say(["实付列已更新，可撤销","Actual costs updated. Undo is available."]);
+  }
+  popup(["对齐账单实付","Match the paid amounts"],stack(table,
+    hint(["仅把有差异的实付金额改为账单数值。预算列不变，可在表格里撤销。","Only differing actual costs will change. Your budget stays as entered. Undo in the sheet."])),
+    [button(["取消","Cancel"],closePop),primary(["按账单更新","Use bill amounts"],apply,"tick")],"compare-pop");
+}
+function billButton(){
+  return button(["按账单更新","Use bill amounts"],reconcileBill,"wallet","sync-bill");
+}
+function compareCredits(state){
+  const categories=source("cap",2).data.rows;
+  const courses=source("cap",1).data.rows.slice(0,3);
+  const included=(state.preview ||= courses.map(()=>true));
+  const choices=list(),result=div("projection");
+  function draw(){
+    const total=categories.reduce((n,r)=>n+r[1],0);
+    let earned=0;
+    const rows=categories.map(([name,required,done],i)=>{
+      const credits=included[i]?courses[i][1]:0;
+      const projected=Math.min(required,done+credits);
+      earned+=projected;
+      return [name,done,projected-done,required-projected];
+    });
+    const summary=sampleTable({head:[["类别","Area"],["已获","Earned"],["可抵","Toward goal"],["还需","Needed"]],rows});
+    result.replaceChildren(meter(earned,total,["预计达标学分","Projected progress"]),summary);
+  }
+  courses.forEach(([name,credits],i)=>{
+    const caption=L(categories[i][0])+" · "+credits+t(" 学分",credits===1?" credit":" credits");
+    choices.append(toggleLine(name,included[i],v=>{included[i]=v;draw();},caption));
+  });
+  draw();
+  popup(["学分试算","Credit planner"],stack(
+    hint(["勾选假设能通过的在修课程，预览各类别还缺多少学分。","Choose enrolled courses you expect to pass to see what you would still need."]),
+    choices,result,hint(["按各类别的要求封顶，超出部分不能跨类别抵扣。候补课不参与，试算不会改动已获学分。","Credits count up to each category’s target. Waitlisted courses are excluded. Your earned credits stay unchanged."])),
+    [action("cap",1,["查看在修","Enrollment"]),primary(["完成","Done"],closePop,"tick")],"compare-pop credit-plan");
+}
+
 const views = {
   folder: explorer, note: documentEditor, table: workbook, slides: slideEditor, pdf: pdfReader, cloud: drive,
   message: mailbox, chat: messenger, calendar: agenda, pin: campusMap,
@@ -2831,6 +3672,7 @@ function paint(keep) {
   entries = records(route);
   active = entries.find(item => idOf(item) === route.id) || entries[0];
   route.id = idOf(active);
+  remember(active);
   const {app, taskKey, originalIndex:i} = active;
   if (!route.task) {
     lastOpened.set(app, route.id);
@@ -2857,7 +3699,10 @@ function paint(keep) {
   search.placeholder = t("搜索当前列表", "Search this list");
   nameControl(search, search.placeholder);
   iconControl(onlySaved, "star", ["只看收藏", "Starred only"]);
-  iconControl(get("#switch-app"), "apps", ["切换应用", "Switch apps"]);
+  iconControl(get("#switch-app"), "apps", ["应用中心", "App center"]);
+  const findAll=get("#quick-find");
+  findAll.replaceChildren(glyph("search"),span(["搜索全部","Find anything"]),n("kbd","","Ctrl K"));
+  nameControl(findAll,["搜索所有应用和资料","Search all apps and records"]);
   iconControl(get("#find-record"), "search", ["搜索与收藏", "Search and stars"]);
   iconControl(get(".window-close"), "close", ["关闭应用", "Close app"]);
   get("#find-record").setAttribute("aria-expanded",String(appWindow.classList.contains("search-open")));
