@@ -1719,7 +1719,7 @@
           </div>
           <div class="chapter-summary">
             <p data-en="Each task uses a selection of the 24 apps.">工作空间有 24 个应用，按任务需要启用。</p>
-            <p class="instruction" data-en="Open an app to see task records and other examples.">点「应用入口」，查看推演资料和其他示例。</p>
+            <p class="instruction" data-en="Open an app to edit a sheet, check mail or plan a route.">打开应用，试着改表格、查邮件或规划路线。</p>
           </div>
         </div>
         <div class="atlas-layout">
@@ -1948,7 +1948,7 @@
                   </div>
                 </div>
                 <button type="button" class="app-launch" aria-haspopup="dialog" aria-controls="app-window">
-                  <span class="launch-label"><span data-en="Open app">应用入口</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+                  <span class="launch-label"><span data-en="Open app">打开应用</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
                   <span class="launch-note"></span>
                 </button>
               </div>
@@ -2041,22 +2041,44 @@
     </div>
   </dialog>
   <dialog id="app-window" class="app-window" aria-labelledby="window-title" aria-describedby="window-badge">
-    <div class="window-mast">
-      <div class="window-emblem" aria-hidden="true"></div>
-      <h2 id="window-title"></h2>
+    <div class="studio-top">
+      <button type="button" class="studio-launcher" id="switch-app"></button>
+      <div class="studio-identity">
+        <span class="window-emblem" aria-hidden="true"></span>
+        <h2 id="window-title"></h2>
+      </div>
       <span id="window-badge"></span>
-      <button class="window-close" type="button" aria-label="关闭应用预览" data-en-label="Close app preview" autofocus>
-        <svg class="icon" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
-      </button>
+      <div class="studio-nav"></div>
+      <button type="button" class="studio-icon" id="find-record"></button>
+      <button type="button" class="studio-icon" id="expand-window"></button>
+      <button type="button" class="studio-icon window-close" autofocus></button>
     </div>
-    <div class="window-body">
-      <div class="window-shelf">
+    <div class="studio-panels">
+      <aside class="studio-shelf" aria-labelledby="shelf-title">
+        <div class="studio-query">
+          <div class="studio-search">
+            <input id="record-search" type="search" autocomplete="off" spellcheck="false">
+          </div>
+          <button id="only-saved" class="studio-icon" type="button" aria-pressed="false"></button>
+        </div>
         <h3 id="shelf-title"></h3>
         <div class="record-list" role="group" aria-labelledby="shelf-title"></div>
-        <div class="shelf-art" aria-hidden="true"></div>
+        <div class="studio-baseline"></div>
+      </aside>
+      <div class="studio-focus">
+        <div class="record-deck"></div>
+        <div class="studio-foot"></div>
       </div>
-      <div class="record-deck" aria-live="polite" aria-atomic="true"></div>
     </div>
+    <div class="studio-toast" role="status" aria-atomic="true" hidden></div>
+  </dialog>
+  <dialog id="studio-pop" aria-labelledby="pop-title">
+    <div class="pop-mast">
+      <h2 id="pop-title"></h2>
+      <button type="button" class="studio-icon pop-close"></button>
+    </div>
+    <div class="pop-content"></div>
+    <div class="pop-actions"></div>
   </dialog>
   <template id="campus-route">
     <svg viewBox="0 0 440 176" class="route-sketch" fill="none" stroke="#191b18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" aria-hidden="true">
