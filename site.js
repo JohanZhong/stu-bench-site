@@ -3831,7 +3831,10 @@ function showLevel(button, announce = true) {
   const id = button.getAttribute("aria-controls");
   for (const control of levels) control.setAttribute("aria-pressed", String(control === button));
   for (const board of boards) board.hidden = board.id !== id;
-  if (announce) write("#score-status", plain(document.getElementById(id), "caption"));
+  const selected = document.getElementById(id);
+  write("#task-divisor", plain(selected, ".task-base"));
+  write("#rubric-divisor", selected.dataset.criteria);
+  if (announce) write("#score-status", plain(selected, "caption"));
 }
 
 function showScores(button) {
@@ -3849,7 +3852,7 @@ function showScores(button) {
     block.append(heading);
     rows.append(block);
     if (!entry) {
-      block.append(node("p", "no-score", ["暂无该难度成绩", "No result reported"]));
+      block.append(node("p", "no-score", ["暂无该组成绩", "No result reported"]));
       return;
     }
 
@@ -3916,6 +3919,8 @@ showLevel(levels[0], false);
 
 // A direct link to a level also works in the static, no-script edition.
 function alignBoard(hash) {
+  // Keep bookmarks from the former separate boards working.
+  if (hash === "#scores-medium") hash = "#scores-easy";
   const entry = levels.find(button => "#" + button.getAttribute("aria-controls") === hash);
   if (!entry) return;
   showLevel(entry, false);

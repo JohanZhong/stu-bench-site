@@ -1019,11 +1019,16 @@ body:has(.preview[open]) { overflow: hidden; }
 .difficulty-mark i { width: .25em; height: .46em; border-radius: 1px 1px 0 0; background: var(--ink); }
 .difficulty-mark i:nth-child(2) { height: .72em; }
 .difficulty-mark i:last-child { height: 1em; }
-[data-board=easy] .difficulty-mark i:nth-child(n+2),
-[data-board=medium] .difficulty-mark i:last-child { background: transparent; border: 1px solid #90876d; }
+[data-board=easy] .difficulty-mark i:nth-child(n+2) { background: transparent; border: 1px solid #90876d; }
 .board-hint { font-size: clamp(14px, 1.04vw, 17px); line-height: 1.5; color: var(--soft); }
 :root[lang=en] .open-hint { margin-left: .28em; }
 
+.standings > span { display: block; }
+.score-divisor { display: none; }
+@media screen {
+  .interactive .score-divisor { display: inline; }
+  .interactive .score-unit { display: none; }
+}
 .standings, .score-notes { grid-column: 1/-1; min-width: 0; }
 .ledger {
   background: var(--sheet); border: 2px solid var(--ink); box-shadow: 4px 5px var(--ink);

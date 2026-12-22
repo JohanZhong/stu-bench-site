@@ -813,28 +813,25 @@
       </div>
       <!-- leaderboard:start -->
       <div class="rank-tools">
-        <div class="levels" role="group" aria-label="按难度查看榜单" data-en-label="Filter by difficulty">
+        <div class="levels" role="group" aria-label="选择榜单" data-en-label="Choose a leaderboard">
           <button type="button" class="level-switch" data-board="easy" aria-pressed="true" aria-controls="scores-easy">
             <span aria-hidden="true" class="difficulty-mark"><i></i><i></i><i></i></span>
-            <span data-en="Easy">简单</span><small data-en="30 tasks">30 题</small>
-          </button>
-          <button type="button" class="level-switch" data-board="medium" aria-pressed="false" aria-controls="scores-medium">
-            <span aria-hidden="true" class="difficulty-mark"><i></i><i></i><i></i></span>
-            <span data-en="Medium">中等</span><small data-en="40 tasks">40 题</small>
+            <span data-en="Easy">简单</span><small data-en="70 tasks">70 题</small>
           </button>
           <button type="button" class="level-switch" data-board="hard" aria-pressed="false" aria-controls="scores-hard">
             <span aria-hidden="true" class="difficulty-mark"><i></i><i></i><i></i></span>
             <span data-en="Hard">困难</span><small data-en="30 tasks">30 题</small>
           </button>
         </div>
-        <p class="board-hint"><span data-en="Rubric pass rate breaks ties.">任务通过率相同时，Rubric 通过率高者在前。</span><span class="open-hint" data-en="Select a model to compare difficulties.">点模型名可对照三档成绩。</span></p>
+        <p class="board-hint"><span data-en="Rubric pass rate breaks ties.">任务通过率相同时，Rubric 通过率高者在前。</span><span class="open-hint" data-en="Select a model to compare both groups.">点模型名可对比两组成绩。</span></p>
       </div>
       <div class="standings">
-      <div class="rank-panel" id="scores-easy" data-level="easy">
-        <h3 class="print-tier" data-en="Easy · 30 tasks · 14 models">简单 · 30 题 · 14 个模型</h3>
+        <span id="scores-medium" aria-hidden="true"></span>
+      <div class="rank-panel" id="scores-easy" data-level="easy" data-criteria="2,223">
+        <h3 class="print-tier" data-en="Easy · 70 tasks · 14 models">简单 · 70 题 · 14 个模型</h3>
         <div class="ledger">
         <table class="ranking">
-          <caption class="sr-only" data-en="Easy, 14 models, sorted by task pass rate, then Rubric pass rate, both highest first.">简单，14 个模型，按任务通过率降序排列，同分时按 Rubric 通过率降序排列。</caption>
+          <caption class="sr-only" data-en="Easy, 14 models, 70 tasks, 2,223 criteria, sorted by task pass rate, then Rubric pass rate, both highest first.">简单，14 个模型，70 题，2,223 个评分项，按任务通过率降序排列，同分时按 Rubric 通过率降序排列。</caption>
           <thead><tr>
             <th scope="col" class="place" data-en="Rank">排名</th>
             <th scope="col" class="model"><span data-en="Model">模型</span><span class="models-n"> (14)</span></th>
@@ -852,29 +849,14 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:63.33%"></i></span>
-              <strong>63.33%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:51.43%"></i></span>
+              <strong>51.43%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>19</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>92.68%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>36</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>94.11%</b></td>
           </tr>
           <tr class="score-row" data-rank="2" data-missing="0">
             <td class="place"><span>2</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol High</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:40.00%"></i></span>
-              <strong>40.00%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>12</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>82.01%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="3" data-missing="0">
-            <td class="place"><span>3</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
                 <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Neon High</span>
@@ -882,14 +864,14 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:40.00%"></i></span>
-              <strong>40.00%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:35.71%"></i></span>
+              <strong>35.71%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>12</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>77.74%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>25</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>89.47%</b></td>
           </tr>
-          <tr class="score-row" data-rank="4" data-missing="0">
-            <td class="place"><span>4</span></td>
+          <tr class="score-row" data-rank="3" data-missing="0">
+            <td class="place"><span>3</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
                 <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Astra High</span>
@@ -897,11 +879,26 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:36.67%"></i></span>
-              <strong>36.67%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:32.86%"></i></span>
+              <strong>32.86%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>11</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>90.24%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>23</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>73.46%</b></td>
+          </tr>
+          <tr class="score-row" data-rank="4" data-missing="0">
+            <td class="place"><span>4</span></td>
+            <th scope="row" class="model">
+              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
+                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen High</span>
+                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
+              </button>
+            </th>
+            <td class="task-rate"><div class="task-meter">
+              <span class="score-track" aria-hidden="true"><i style="width:24.29%"></i></span>
+              <strong>24.29%</strong>
+            </div></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>17</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>76.70%</b></td>
           </tr>
           <tr class="score-row" data-rank="5" data-missing="0">
             <td class="place"><span>5</span></td>
@@ -912,26 +909,26 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:36.67%"></i></span>
-              <strong>36.67%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:22.86%"></i></span>
+              <strong>22.86%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>11</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>83.69%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>16</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>54.70%</b></td>
           </tr>
           <tr class="score-row" data-rank="6" data-missing="0">
             <td class="place"><span>6</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol High</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:33.33%"></i></span>
-              <strong>33.33%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:21.43%"></i></span>
+              <strong>21.43%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>10</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>81.86%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>15</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>63.97%</b></td>
           </tr>
           <tr class="score-row" data-rank="7" data-missing="0">
             <td class="place"><span>7</span></td>
@@ -942,11 +939,11 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:30.00%"></i></span>
-              <strong>30.00%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:18.57%"></i></span>
+              <strong>18.57%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>9</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>78.66%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>13</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>64.46%</b></td>
           </tr>
           <tr class="score-row" data-rank="8" data-missing="0">
             <td class="place"><span>8</span></td>
@@ -957,11 +954,11 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:23.33%"></i></span>
-              <strong>23.33%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:12.86%"></i></span>
+              <strong>12.86%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>7</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>65.55%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>9</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>59.56%</b></td>
           </tr>
           <tr class="score-row" data-rank="9" data-missing="0">
             <td class="place"><span>9</span></td>
@@ -972,185 +969,17 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:23.33%"></i></span>
-              <strong>23.33%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:12.86%"></i></span>
+              <strong>12.86%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>7</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>58.69%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>9</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>53.98%</b></td>
           </tr>
           <tr class="score-row" data-rank="10" data-missing="0">
             <td class="place"><span>10</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-minimax" src="brand-minimax.png" width="32" height="32" alt="MiniMax"><span class="model-name">MiniMax M4</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:13.33%"></i></span>
-              <strong>13.33%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>4</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>68.60%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="11" data-missing="0">
-            <td class="place"><span>11</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-hunyuan" src="brand-hunyuan.svg" width="32" height="32" alt="Tencent HY"><span class="model-name">Hy4-flash</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:13.33%"></i></span>
-              <strong>13.33%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>4</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>67.07%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="12" data-missing="0">
-            <td class="place"><span>12</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
                 <img class="brand-mark mark-deepseek" src="brand-deepseek.svg" width="32" height="32" alt="DeepSeek"><span class="model-name">DeepSeek V4.1 Flash 1017</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:13.33%"></i></span>
-              <strong>13.33%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>4</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>58.38%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="13" data-missing="0">
-            <td class="place"><span>13</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-zai" src="brand-zai.png" width="32" height="32" alt="Z.ai"><span class="model-name">GLM-5.4</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:13.33%"></i></span>
-              <strong>13.33%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>4</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>37.96%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="14" data-missing="0">
-            <td class="place"><span>14</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-stepfun" src="brand-stepfun.png" width="32" height="32" alt="StepFun"><span class="model-name">Step-5</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:3.33%"></i></span>
-              <strong>3.33%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>1</b><span class="out-of"> / </span><span class="task-base">30</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>70.58%</b></td>
-          </tr>
-          </tbody>
-        </table>
-        </div>
-
-      </div>
-      <div class="rank-panel" id="scores-medium" data-level="medium">
-        <h3 class="print-tier" data-en="Medium · 40 tasks · 14 models">中等 · 40 题 · 14 个模型</h3>
-        <div class="ledger">
-        <table class="ranking">
-          <caption class="sr-only" data-en="Medium, 14 models, sorted by task pass rate, then Rubric pass rate, both highest first.">中等，14 个模型，按任务通过率降序排列，同分时按 Rubric 通过率降序排列。</caption>
-          <thead><tr>
-            <th scope="col" class="place" data-en="Rank">排名</th>
-            <th scope="col" class="model"><span data-en="Model">模型</span><span class="models-n"> (14)</span></th>
-            <th scope="col" class="task-rate" aria-sort="descending"><span class="wide-key" data-en="Task pass rate">任务通过率</span><span class="narrow-key" aria-hidden="true">Task pass</span><svg class="icon order-mark" aria-hidden="true"><use href="#arrow"/></svg></th>
-            <th scope="col" class="task-count"><span class="wide-key" data-en="Passed / Total">通过 / 题数</span><span class="narrow-key" aria-hidden="true">Pass / All</span></th>
-            <th scope="col" class="rubric-rate"><span class="wide-key" data-en="Rubric pass rate">Rubric 通过率</span><span class="narrow-key" aria-hidden="true">Rubric pass</span></th>
-          </tr></thead>
-          <tbody>
-          <tr class="score-row" data-rank="1" data-missing="0">
-            <td class="place"><span>1</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.3 Astra High</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:42.50%"></i></span>
-              <strong>42.50%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>17</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>94.70%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="2" data-missing="0">
-            <td class="place"><span>2</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Neon High</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:32.50%"></i></span>
-              <strong>32.50%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>13</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>94.38%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="3" data-missing="0">
-            <td class="place"><span>3</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Astra High</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:30.00%"></i></span>
-              <strong>30.00%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>12</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>66.43%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="4" data-missing="0">
-            <td class="place"><span>4</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen High</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:17.50%"></i></span>
-              <strong>17.50%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>7</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>74.54%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="5" data-missing="0">
-            <td class="place"><span>5</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-hunyuan" src="brand-hunyuan.svg" width="32" height="32" alt="Tencent HY"><span class="model-name">Hy4</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:12.50%"></i></span>
-              <strong>12.50%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>5</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>42.57%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="6" data-missing="0">
-            <td class="place"><span>6</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6 Astra High</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1158,68 +987,8 @@
               <span class="score-track" aria-hidden="true"><i style="width:10.00%"></i></span>
               <strong>10.00%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>4</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>58.52%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="7" data-missing="0">
-            <td class="place"><span>7</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol High</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:7.50%"></i></span>
-              <strong>7.50%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>3</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>56.41%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="8" data-missing="0">
-            <td class="place"><span>8</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-deepseek" src="brand-deepseek.svg" width="32" height="32" alt="DeepSeek"><span class="model-name">DeepSeek V4.1 Flash 1017</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:7.50%"></i></span>
-              <strong>7.50%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>3</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>40.46%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="9" data-missing="0">
-            <td class="place"><span>9</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-qwen" src="brand-qwen.png" width="32" height="32" alt="Qwen"><span class="model-name">Qwen4-Max</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:5.00%"></i></span>
-              <strong>5.00%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>2</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>57.05%</b></td>
-          </tr>
-          <tr class="score-row" data-rank="10" data-missing="0">
-            <td class="place"><span>10</span></td>
-            <th scope="row" class="model">
-              <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-kimi" src="brand-kimi.png" width="32" height="32" alt="Kimi"><span class="model-name">Kimi K3.1 Pro</span>
-                <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
-              </button>
-            </th>
-            <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:5.00%"></i></span>
-              <strong>5.00%</strong>
-            </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>2</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>52.01%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>7</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>45.75%</b></td>
           </tr>
           <tr class="score-row" data-rank="11" data-missing="0">
             <td class="place"><span>11</span></td>
@@ -1230,11 +999,11 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:5.00%"></i></span>
-              <strong>5.00%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:8.57%"></i></span>
+              <strong>8.57%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>2</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>43.52%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>6</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>50.47%</b></td>
           </tr>
           <tr class="score-row" data-rank="12" data-missing="0">
             <td class="place"><span>12</span></td>
@@ -1245,11 +1014,11 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:5.00%"></i></span>
-              <strong>5.00%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:8.57%"></i></span>
+              <strong>8.57%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>2</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>36.76%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>6</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>37.11%</b></td>
           </tr>
           <tr class="score-row" data-rank="13" data-missing="0">
             <td class="place"><span>13</span></td>
@@ -1260,11 +1029,11 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:2.50%"></i></span>
-              <strong>2.50%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:7.14%"></i></span>
+              <strong>7.14%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>1</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>51.88%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>5</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>56.82%</b></td>
           </tr>
           <tr class="score-row" data-rank="14" data-missing="0">
             <td class="place"><span>14</span></td>
@@ -1275,22 +1044,22 @@
               </button>
             </th>
             <td class="task-rate"><div class="task-meter">
-              <span class="score-track" aria-hidden="true"><i style="width:0.00%"></i></span>
-              <strong>0.00%</strong>
+              <span class="score-track" aria-hidden="true"><i style="width:1.43%"></i></span>
+              <strong>1.43%</strong>
             </div></td>
-            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>0</b><span class="out-of"> / </span><span class="task-base">40</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>39.44%</b></td>
+            <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>1</b><span class="out-of"> / </span><span class="task-base">70</span></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass rate">Rubric 通过率</span><b>48.63%</b></td>
           </tr>
           </tbody>
         </table>
         </div>
 
       </div>
-      <div class="rank-panel" id="scores-hard" data-level="hard">
+      <div class="rank-panel" id="scores-hard" data-level="hard" data-criteria="1,254">
         <h3 class="print-tier" data-en="Hard · 30 tasks · 8 models">困难 · 30 题 · 8 个模型</h3>
         <div class="ledger">
         <table class="ranking">
-          <caption class="sr-only" data-en="Hard, 8 models, sorted by task pass rate, then Rubric pass rate, both highest first.">难，8 个模型，按任务通过率降序排列，同分时按 Rubric 通过率降序排列。</caption>
+          <caption class="sr-only" data-en="Hard, 8 models, 30 tasks, 1,254 criteria, sorted by task pass rate, then Rubric pass rate, both highest first.">难，8 个模型，30 题，1,254 个评分项，按任务通过率降序排列，同分时按 Rubric 通过率降序排列。</caption>
           <thead><tr>
             <th scope="col" class="place" data-en="Rank">排名</th>
             <th scope="col" class="model"><span data-en="Model">模型</span><span class="models-n"> (8)</span></th>
@@ -1427,8 +1196,8 @@
       </div>
       <!-- leaderboard:end -->
       <div class="score-notes">
-        <p><b data-en="Task pass rate">任务通过率</b><span data-en="Tasks passed ÷ total tasks">通过题数 ÷ 题数</span></p>
-        <p><b data-en="Rubric pass rate">Rubric 通过率</b><span data-en="Criteria met ÷ total criteria">通过项 ÷ 总项</span></p>
+        <p><b data-en="Task pass rate">任务通过率</b><span data-en="Tasks passed ÷">通过题数 ÷</span> <span class="score-divisor" id="task-divisor"></span><span class="score-unit" data-en="total tasks">题数</span></p>
+        <p><b data-en="Rubric pass rate">Rubric 通过率</b><span data-en="Criteria met ÷">通过项 ÷</span> <span class="score-divisor" id="rubric-divisor"></span><span class="score-unit" data-en="total criteria">总项</span></p>
         <a class="how-scored" href="#method"><span data-en="How we evaluate">看评测方法</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <p class="sr-only" id="score-status" role="status"></p>
@@ -2031,7 +1800,7 @@
   </footer>
   <dialog class="scorecard" id="model-sheet" aria-labelledby="sheet-title">
     <div class="card-mast">
-      <p><svg class="icon" aria-hidden="true"><use href="#chart"/></svg><span data-en="Results by difficulty">各难度成绩</span></p>
+      <p><svg class="icon" aria-hidden="true"><use href="#chart"/></svg><span data-en="Results by difficulty">两组成绩对比</span></p>
       <button type="button" class="close-sheet" aria-label="关闭成绩单" data-en-label="Close scorecard" autofocus>
         <svg class="icon" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
       </button>
