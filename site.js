@@ -886,9 +886,6 @@ function renderAtlas() {
   const title = get("#app-title").textContent;
   write("#atlas .instruction", workspace.tip(focused.dataset.app));
   const source = previewSource(focused.dataset.app);
-  const count = matchesInApps(focused.dataset.app).length;
-  get(".app-links").hidden = !count;
-  write(".app-links span", chooseText("关联 " + count + " 道推演", count + (count === 1 ? " task" : " tasks")));
   write(".launch-note", source + chooseText(" · 本页模拟", " · Simulation"));
   openApp.setAttribute("aria-label", chooseText(
     "打开应用，" + title + "，" + source + "，本页模拟",
@@ -1066,7 +1063,7 @@ function chatTranscript({messages}) {
   return chat;
 }
 
-// A task and the app index both read these projections of the same in-memory plan.
+// Only the task viewer reads these projections of the current plan.
 // Source records never change. Working copies reflect the choices in this tab only.
 const appEntryFor = key => get('.app-entry[data-app="' + key + '"]');
 const appName = key => appEntryFor(key).querySelector(".app-name").textContent;
@@ -1255,12 +1252,8 @@ const taskMaterials = {schedule: scheduleMaterials, claim: claimMaterials, lab: 
 function materialsFor(taskKey) {
   return taskMaterials[taskKey](runs.get(taskKey)).map(item => ({...item, taskKey}));
 }
-function matchesInApps(app) {
-  return keys.flatMap(materialsFor).filter(item => item.app === app);
-}
 
-
-// The same record can be opened by task (all its apps) or by app (all its tasks).
+// Task files and standalone apps share the dialog shell, never their record collections.
 const recordDeck = get(".record-deck");
 const materialButton = get("#open-materials");
 const appShortNames = {
@@ -1271,17 +1264,6 @@ const appShortNames = {
 
 function previewSource(key) {
   return key === "journal" ? chooseText("CCF 目录", "CCF directory") : chooseText("合成数据", "Synthetic data");
-}
-
-function openLinkedCase(id) {
-  appWindow.close();
-  const index = keys.indexOf(id);
-  openCase(index);
-  const hash = "#case-" + id;
-  if (location.hash !== hash) location.hash = hash;
-  tabs[index].focus({preventScroll: true});
-  get("#demo").scrollIntoView({block: "start", behavior: "instant"});
-  queueNav();
 }
 
 /* workspace:start */
@@ -1467,10 +1449,11 @@ function meter(value, max, text) {
   fill.style.width = (max > 0 ? Math.min(100, 100 * value / max) : 0) + "%";
   return div("studio-meter", row(strong(text), space(), span(value + " / " + max)), div("meter-rail", fill));
 }
-function starId(item) { return item.app + ":" + (item.taskKey || item.originalIndex); }
+function starId(item) {
+  return item.taskKey ? "material-"+item.taskKey+":"+item.app : item.app+":"+item.originalIndex;
+}
 function nameOf(item) {
   if (route.task) return t(appName(item.app), appShortNames[item.app]);
-  if (item.taskKey) return caseName(item.taskKey);
   return L(item.label);
 }
 function renamedFile(item){
@@ -1521,11 +1504,10 @@ function refreshTag(){
 }
 function records(view) {
   if (view.task) return materialsFor(view.task);
-  const examples = appExamples[view.app].entries.map((item, originalIndex) =>
+  return appExamples[view.app].entries.map((item, originalIndex) =>
     ({...item, app: view.app, originalIndex}));
-  return [...examples, ...matchesInApps(view.app)];
 }
-function idOf(item) { return route.task ? item.app : item.taskKey || item.originalIndex; }
+function idOf(item) { return route.task ? item.app : item.originalIndex; }
 function jump(app, id = 0) {
   closePop();
   if (route && !route.task && route.app === app && route.id === id) return;
@@ -1588,18 +1570,15 @@ function renderList() {
   const items = entries.filter(item => {
     if (favoriteOnly && !starred.has(starId(item))) return false;
     if (!query) return true;
-    const indexed=searchRecord(item).text;
+    const indexed=item.taskKey
+      ? searchKey([nameOf(item),L(item.label),L(item.title),item.paint().textContent].join(" "))
+      : searchRecord(item).text;
     return searchKey(query).split(" ").every(word=>indexed.includes(word));
   });
   pressed(onlySaved, favoriteOnly);
   recordList.replaceChildren();
-  let inTasks = false;
   const buttons = [];
   for (const item of items) {
-    if (item.taskKey && !route.task && !inTasks) {
-      recordList.append(n("p", "shelf-divider", ["任务推演", "Tasks"]));
-      inTasks = true;
-    }
     const id = idOf(item), chosen = id === route.id;
     const label = nameOf(item), tag = liveTag(item);
     const isStar = starred.has(starId(item));
@@ -1652,7 +1631,7 @@ function entryIcon(item) {
 function resetApp() {
   const app = active.app;
   ask(t("还原", "Reset ") + appName(app), [
-    "清除本应用的临时编辑、草稿、收藏和关联提醒。保留推演中的选择。", "Clear this app’s edits, drafts, stars and linked reminders. Your task choices will stay intact."
+    "清除本应用的临时编辑、草稿、收藏和关联提醒。", "Clear this app’s edits, drafts, stars and linked reminders."
   ], ["确认还原", "Reset app"], () => {
     pruneRecent(app);
     if(app==="pin")for(const {event} of routeEvents())delete event.buffer;
@@ -2689,10 +2668,10 @@ function taskWorkspace(item){
   const data=materialsFor(key);
   const index=data.findIndex(x=>x.app===app);
   const sheet=item.paint();
+  const prefs=work("materials",key+":"+app);
   const steps=task.steps.filter(step=>operations[key][app]?.includes(step.key));
   function go(other){
-    if(route.task)selectEntry(other);
-    else jump(other,key);
+    search.value="";favoriteOnly=false;selectEntry(other);
   }
   const links=div("task-links");
   const next=data[(index+1)%data.length],prev=data[(index-1+data.length)%data.length];
@@ -2735,9 +2714,9 @@ function taskWorkspace(item){
   }
   const editor=steps.length?div("task-editor",...steps.map(choices)):null;
   const view=div("task-surface task-"+app,sheet);
-  if(app==="pin")return stack(mapView(sheet,"rehearsal",work("pin","schedule"),button(["实验课表","Timetable"],()=>go("cap"),"cap")),links);
+  if(app==="pin")return stack(mapView(sheet,"rehearsal",prefs,button(["实验课表","Timetable"],()=>go("cap"),"cap")),links);
   if(app==="table"&&key==="lab"){
-    const show=work("table","lab");
+    const show=prefs;
     const chart=div("run-comparison");
     for(const {epoch,training,validation} of checkpoints){
       const bars=stack();
@@ -2751,7 +2730,7 @@ function taskWorkspace(item){
       show.tab==="chart"?chart:view,links);
   }
   if(app==="pdf"){
-    const zoom=work("pdf","claim");
+    const zoom=prefs;
     if(zoom.large)view.classList.add("large");
     return stack(row(chip(["原始凭证","Original receipts"]),space(),pressed(button(["放大","Enlarge"],()=>{zoom.large=!zoom.large;update();},"search"),zoom.large)),view,links);
   }
@@ -2861,17 +2840,17 @@ function visibleText(obj){
   return String(obj);
 }
 function searchRecord(item){
-  const {app,taskKey,originalIndex:i}=item;
+  const {app,originalIndex:i}=item;
   const title=displayTitle(item), tag=liveTag(item);
-  const prefix=taskKey?caseName(taskKey):L(item.label);
+  const prefix=L(item.label);
   const description=appName(app)+" · "+prefix;
-  const state=taskKey?{}:work(app,i);
+  const state=work(app,i);
   let info=item.data;
-  if(!taskKey&&app==="pin"){
+  if(app==="pin"){
     const {distance,mins,door}=item.data;
     info=[t("步行 "+distance+" 米",distance+" m walk"),t(mins+" 分钟",mins+" minutes"),door];
   }
-  if(!taskKey)switch(app){
+  switch(app){
     case "calendar":
       if(state.events)info=state.events.map(event=>[event.slot,event.name,event.place,
         event.buffer===undefined?null:clockLabel(routeTimes(event).leave)+t(" 出发"," departure")]);
@@ -2890,7 +2869,7 @@ function searchRecord(item){
       break;
   }
   const extra=["note","calendar","folder"].includes(app)?"":state.searchText;
-  const body=taskKey?item.paint().textContent:visibleText(info);
+  const body=visibleText(info);
   const content=[body,extra].filter(Boolean).join(" · ");
   const head=searchKey([title,description,tag].join(" "));
   return {item,title,description,tag,head,content,
@@ -2926,11 +2905,11 @@ function highlight(el,text,words){
 }
 function directoryRow(entry,words=[],extra=null){
   const {item,title,description,tag,content}=entry;
-  const id=item.taskKey||item.originalIndex;
+  const id=item.originalIndex;
   const line=div("directory-row");
   const open=button(null,()=>{
-    if(item.app==="calendar"&&!item.taskKey)work("calendar","prefs").view="day";
-    if(item.app==="folder"&&!item.taskKey&&words.length){
+    if(item.app==="calendar")work("calendar","prefs").view="day";
+    if(item.app==="folder"&&words.length){
       const state=work("folder",id);
       const pos=item.data.files.findIndex(([,name,size],j)=>{
         const value=searchKey(indexText(state.names?.[j]||name)+" "+size);
@@ -2938,7 +2917,7 @@ function directoryRow(entry,words=[],extra=null){
       });
       if(pos!==-1)state.selected=pos;
     }
-    if(item.app==="atom"&&!item.taskKey&&words.some(word=>searchKey(work("atom",id).notes).includes(word)))work("atom",id).view="notes";
+    if(item.app==="atom"&&words.some(word=>searchKey(work("atom",id).notes).includes(word)))work("atom",id).view="notes";
     openLocation(item.app,id);
   },"","directory-record");
   open.dataset.tone=theme[item.app];open.dataset.recordId=starId(item);
@@ -2946,7 +2925,6 @@ function directoryRow(entry,words=[],extra=null){
     highlight(note(""),description+" · "+tag,words));
   if(words.length&&words.some(term=>searchKey(content).includes(term)))text.append(highlight(span("","match-excerpt"),excerpt(content,words),words));
   open.append(div("switch-emblem",glyph(item.app)),text);
-  if(item.taskKey)open.append(chip(["推演","Task"]));
   if(!extra)open.append(glyph("right"));
   line.append(open);
   if(extra)line.append(extra);
@@ -2971,11 +2949,12 @@ function appGrid(matches){
   return groupsRoot;
 }
 function showLauncher(mode,focusSearch=false){
+  if(appWindow.open&&route.task)return;
   const tabs=[["apps",["应用","Apps"],"apps"],["recent",["最近","Recent"],"time"],["saved",["收藏","Starred"],"star"],["papers",["材料夹","Files"],"folder"]];
   let selected=typeof mode==="string"?mode:"apps";
-  const filter=input(["搜索应用、资料或推演","Search apps, records and tasks"],"",false,90);
+  const filter=input(["搜索应用和资料","Search apps and records"],"",false,90);
   filter.id="campus-search";filter.type="search";
-  filter.placeholder=t("搜索应用、资料或推演，例如「南门」","Search apps or records, e.g. “south entrance”");
+  filter.placeholder=t("搜索应用和资料，例如「南门」","Search apps or records, e.g. “south entrance”");
   const announce=span("","directory-status");
   announce.setAttribute("role","status");
   const nav=div("directory-nav"),result=div("directory-results");
@@ -2990,7 +2969,7 @@ function showLauncher(mode,focusSearch=false){
     nav.append(el);
   }
   const examples=div("search-examples",note(["试试","Try"]));
-  for(const text of [["南门","South entrance"],["彩排","Rehearsal"],["报销","Claim"]]){
+  for(const text of [["南门","South entrance"],["耳机","Headphones"],["学分","Credits"]]){
     examples.append(button(text,()=>{filter.value=L(text);show();if(!mobile.matches)filter.focus();},"","search-example"));
   }
   const header=div("directory-header",div("directory-search",glyph("search"),filter),nav);
@@ -3072,6 +3051,9 @@ document.addEventListener("keydown",event=>{
     const box=pop.querySelector("#campus-search");
     if(box){event.preventDefault();box.focus();box.select();}
     return;
+  }
+  if(appWindow.open&&route.task){
+    event.preventDefault();showSearch(true);search.select();return;
   }
   if(!appWindow.open){
     if(document.querySelector("dialog[open]"))return;
@@ -3672,9 +3654,9 @@ function paint(keep) {
   entries = records(route);
   active = entries.find(item => idOf(item) === route.id) || entries[0];
   route.id = idOf(active);
-  remember(active);
   const {app, taskKey, originalIndex:i} = active;
   if (!route.task) {
+    remember(active);
     lastOpened.set(app, route.id);
     if(location.hash==="#atlas"||sharedApp())replaceAppHash("#app-"+app);
   }
@@ -3683,9 +3665,9 @@ function paint(keep) {
   appWindow.dataset.appKey = app;
   appWindow.dataset.tone = theme[app];
   appWindow.dataset.count = entries.length;
-  write("#window-title", appName(app));
-  write("#window-badge", previewSource(app));
-  get(".window-emblem").replaceChildren(glyph(app));
+  write("#window-title", fromTask?caseName(taskKey):appName(app));
+  write("#window-badge", fromTask?t("本题资料","Task files"):previewSource(app));
+  get(".window-emblem").replaceChildren(glyph(fromTask?"folder":app));
   get(".studio-nav").replaceChildren();
   if (back.length || forward.length) {
     const prev = tool("left", ["后退", "Back"], () => moveHistory(back, forward));
@@ -3694,17 +3676,19 @@ function paint(keep) {
     next.disabled = !forward.length;
     get(".studio-nav").append(prev, next);
   }
-  const section = fromTask ? caseName(route.task) : L(appExamples[app].section);
+  const section = fromTask ? t("资料来源","Sources") : L(appExamples[app].section);
   write("#shelf-title", section);
   search.placeholder = t("搜索当前列表", "Search this list");
   nameControl(search, search.placeholder);
   iconControl(onlySaved, "star", ["只看收藏", "Starred only"]);
   iconControl(get("#switch-app"), "apps", ["应用中心", "App center"]);
   const findAll=get("#quick-find");
+  get("#switch-app").hidden=fromTask;
+  findAll.hidden=fromTask;
   findAll.replaceChildren(glyph("search"),span(["搜索全部","Find anything"]),n("kbd","","Ctrl K"));
   nameControl(findAll,["搜索所有应用和资料","Search all apps and records"]);
   iconControl(get("#find-record"), "search", ["搜索与收藏", "Search and stars"]);
-  iconControl(get(".window-close"), "close", ["关闭应用", "Close app"]);
+  iconControl(get(".window-close"), "close", fromTask?["关闭本题资料","Close task files"]:["关闭应用", "Close app"]);
   get("#find-record").setAttribute("aria-expanded",String(appWindow.classList.contains("search-open")));
   const enlarged = appWindow.classList.contains("studio-max");
   iconControl(get("#expand-window"), enlarged ? "shrink" : "expand",
@@ -3723,7 +3707,7 @@ function paint(keep) {
   const heading = n("h3", "record-title", title);
   heading.id = "studio-title";
   if (app === "journal") heading.lang = "en";
-  const tag = taskKey ? caseName(taskKey) + "  /  " + L(active.label) :
+  const tag = taskKey ? appName(app) + "  /  " + L(active.label) :
     calendarView==="range"?t("第八周 · 三日视图","Week 8 · Three days"):
     calendarView==="saved"?t("来自其他应用","From your apps"):liveTag(active);
   const saved = starred.has(starId(active));
@@ -3752,24 +3736,13 @@ function paint(keep) {
     const target = [...record.querySelectorAll("button")].find(b => (b.getAttribute("aria-label") || b.textContent) === focusId);
     target?.focus({preventScroll:true});
   }
-  if (taskKey) {
-    const backTo = button(fromTask ? ["返回推演", "Back to task"] : ["进入推演", "Try task"],
-      () => fromTask && current === taskKey ? appWindow.close() : openLinkedCase(taskKey), "arrow", "record-to-case");
-    const swap = fromTask ? button(["打开应用", "Open app"], () => jump(app, taskKey), "external", "show-app")
-      : button(["本题资料", "Task files"], () => {
-        back.push({...route});
-        forward.length = 0;
-        visit({task:taskKey, id:app});
-      }, "folder", "show-app");
-    foot.replaceChildren(div("foot-caption", glyph(taskKey === "claim" ? "receipt" : "folder"), strong(caseName(taskKey)),
-      span(active.live ? ["操作同步到推演", "Synced to task"] : ["原始资料", "Source"])), space(), swap, backTo);
-
+  if (fromTask) {
+    const backTo = button(["返回推演","Back to task"],()=>appWindow.close(),"arrow","record-to-case");
+    foot.replaceChildren(div("foot-caption",glyph(app),strong(appName(app)),
+      span(active.live ? ["操作同步到本题","Changes saved to this task"] : ["原始资料","Source"])),space(),backTo);
   } else {
-    const link = entries.find(x => x.taskKey === current) || entries.find(x => x.taskKey);
-    const quick = link ? button([caseName(link.taskKey) + " · 推演", caseName(link.taskKey) + " · Task"],
-      () => { search.value = ""; favoriteOnly = false; selectEntry(link.taskKey); }, "folder", "jump")
-      : button(["切换应用", "Switch apps"], showLauncher, "apps", "jump");
-    foot.replaceChildren(button(["还原应用", "Reset app"], resetApp, "reset", "reset-app"), space(), quick);
+    foot.replaceChildren(button(["还原应用","Reset app"], resetApp, "reset", "reset-app"),space(),
+      button(["切换应用","Switch apps"],showLauncher,"apps","jump"));
   }
   revealEntry();
 }
@@ -3840,11 +3813,7 @@ appWindow.addEventListener("close", () => {
 });
 openApp.addEventListener("click", () => {
   const app = appSets[group][picked[group]].dataset.app;
-  const hasPlan = cases[current].steps.some(step => completed(step, runs.get(current).plan[step.key]));
-  const last=lastOpened.get(app);
-  const followingTask=hasPlan||typeof last==="string"||location.hash==="#case-"+current;
-  const id=followingTask&&matchesInApps(app).some(x=>x.taskKey===current)?current:last??0;
-  openStudio({app,id}, openApp);
+  openStudio({app,id:lastOpened.get(app)??0},openApp);
 });
 materialButton.addEventListener("click", () => openStudio({task:current, id:materialsFor(current)[0].app}, materialButton));
 return {tip:key=>L(invitations[key])};
