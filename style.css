@@ -1040,11 +1040,13 @@ body:has(.preview[open]) { overflow: hidden; }
   font-variant-numeric: tabular-nums lining-nums; text-align: center;
 }
 .ranking th, .ranking td { padding: 0 .55em; }
-.ranking .place { width: 7%; }
-.ranking .model { width: 30%; text-align: left; }
-.ranking .task-rate { width: 32%; padding-inline: 1.2em; }
-.ranking .task-count { width: 14%; }
-.ranking .rubric-rate { width: 17%; border-left: 1px solid #aaa184; }
+.ranking .place { width: 6%; }
+.ranking .model { width: 27%; text-align: left; }
+.ranking .task-rate { width: 24%; padding-inline: 1em; }
+.ranking .task-count { width: 12%; }
+.ranking .rubric-rate { width: 15%; border-left: 1px solid #aaa184; }
+.ranking .avg-price { width: 16%; border-left: 1px solid #aaa184; }
+.price-unit { font-size: .88em; font-weight: 500; }
 .narrow-key { display: none; }
 @media screen {
   .interactive .ranking thead { position: sticky; top: var(--mast); z-index: 2; box-shadow: 0 -1px var(--ink); }
@@ -1096,7 +1098,7 @@ body:has(.preview[open]) { overflow: hidden; }
 .task-count { color: var(--soft); }
 .ranking thead th, .ranking td b { color: var(--ink); }
 .task-count b { font-weight: 650; }
-.rubric-rate b { font-weight: 600; }
+.rubric-rate b, .avg-price b { font-weight: 600; }
 .out-of { padding-inline: .1em; }
 .task-count sup { position: absolute; font-size: .85em; color: var(--red); font-weight: 800; }
 .missing-note { line-height: 1.52; font-size: max(.92em,14px); color: #9b2e15; margin: 1.42em 0 0; }
@@ -1151,6 +1153,7 @@ body:has(.scorecard[open]) { overflow: hidden; }
 .card-metrics dd { flex: 1; gap: .9em; }
 .card-metrics b { min-width: 4.4em; text-align: right; }
 .card-rubric i { background: #657fad; }
+.card-price dd::before { content: ""; flex: 1; border-top: 1px dotted #aaa184; }
 .card-legend, .card-missing, .no-score { font-size: 14px; color: var(--soft); }
 .card-legend { padding-top: .85em; border-top: 3px double; }
 .card-legend span { display: inline-block; text-wrap: balance; }
@@ -1174,20 +1177,26 @@ body:has(.scorecard[open]) { overflow: hidden; }
   :root[lang=en] .ranking .narrow-key { display: inline; }
   :root[lang=en] .ranking .wide-key { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+@media screen and (min-width: 761px) and (max-width: 1020px), print {
+  .ranking .avg-price .narrow-key { display: inline; }
+  .ranking .avg-price .wide-key { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media screen and (max-width: 1200px) {
   .level-switch { padding-inline: .94em; }
   .ranking { font-size: 15px; }
   .ranking :is(td, th) { padding-inline: .35em; }
-  .ranking .model { width: 32%; }
-  .ranking .task-rate { width: 30%; padding-inline: .83em; }
+  .ranking .model { width: 29%; }
+  .ranking .task-rate { width: 21%; padding-inline: .75em; }
+  .ranking .avg-price { width: 17%; }
   .model-link { gap: .56em; }
   .ranking .task-meter { gap: .5em; }
 }
 @media screen and (max-width: 1020px) {
   .level-switch { min-height: 45px; gap: .38em; padding-inline: .72em; }
   .board h2, :root[lang=en] .board h2 { font-size: 3.37vw; }
-  .ranking .task-rate { width: 27%; padding-inline: .75em; }
-  .ranking .model { width: 35%; }
+  .ranking .task-rate { width: 19%; padding-inline: .52em; }
+  .ranking .model { width: 30%; }
+  .ranking .rubric-rate { width: 16%; }
   .ranking { font-size: 14px; }
   .ranking thead th { font-size: 13px; }
   .score-notes { gap: .56em 1.35em; }
@@ -1200,9 +1209,8 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .rank-tools { align-items: center; flex-direction: row; justify-content: space-between; gap: 20px; }
   .board-hint { margin-left: auto; text-align: right; font-size: 14px; }
   .open-hint { display: block; }
-  .ranking .model { width: 35%; }
-  .ranking .task-rate { width: 25%; }
-  .ranking .rubric-rate { width: 19%; }
+  .ranking .place { width: 7%; }
+  .ranking .task-rate { width: 18%; }
   .model-link { min-height: 52px; }
   .out-of { padding-inline: 0; }
   .how-scored { margin-left: 0; }
@@ -1219,14 +1227,16 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .ranking { font-size: 15px; }
   .ranking tr {
     display: grid; align-items: center; padding-inline: 1em;
-    grid-template-columns: 2.6em minmax(0,1fr) minmax(0,1fr) max-content;
+    --rank-width: 3.12em;
+    --rate-width: 4.8em;
+    grid-template-columns: var(--rank-width) calc(32% - var(--rank-width)) 36% calc(32% - var(--rate-width)) var(--rate-width);
     grid-template-areas:
-      "rank who who rate"
-      ". wins rubric rubric";
-    column-gap: .58em;
+      "rank who who who rate"
+      "wins wins rubric price price";
   }
   .ranking thead tr {
-    grid-template-areas: "rank who rate rate"; padding-block: .88em;
+    grid-template-columns: max(var(--rank-width), 2.9em) minmax(0, 1fr) 45%;
+    grid-template-areas: "rank who rate"; padding-block: .88em;
     border-bottom: 2px solid; border-radius: 5px 5px 0 0; background: #ffe18a;
   }
   .ranking tbody tr { padding-block: .46em .92em; row-gap: .36em; }
@@ -1236,7 +1246,7 @@ body:has(.scorecard[open]) { overflow: hidden; }
     padding: 0; border: none; width: auto; min-width: 0; background: none;
   }
   .ranking thead th { font-size: 14px; }
-  .ranking thead :is(.task-count,.rubric-rate) {
+  .ranking thead :is(.task-count,.rubric-rate,.avg-price) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
   .ranking .place { grid-area: rank; }
@@ -1245,6 +1255,7 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .ranking tr .task-rate { grid-area: rate; text-align: right; white-space: nowrap; }
   .ranking .task-count { grid-area: wins; }
   .ranking .rubric-rate { grid-area: rubric; }
+  .ranking .avg-price { grid-area: price; }
   .ranking .task-meter { display: block; }
   .task-meter .score-track { display: none; }
   .task-meter strong { color: var(--ink); font-size: 1.1em; white-space: nowrap; }
@@ -1252,9 +1263,12 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .expand-mark { margin-left: 0; }
   .ranking tbody td:not(.place, .task-rate) { font-size: 14px; font-weight: 400; }
   .ranking tbody .task-count { text-align: left; }
-  .ranking tbody .rubric-rate { text-align: right; }
+  .ranking tbody .avg-price { text-align: right; }
   .compact-key { display: inline; margin-right: .35em; color: var(--soft); }
   .score-notes { font-size: 14px; flex-direction: column; align-items: flex-start; gap: .34em; }
+}
+@media screen and (max-width: 599px) {
+  .ranking .compact-key { display: block; margin: 0 0 .22em; font-size: 13px; }
 }
 @media screen and (max-width: 520px) {
   .rank-page { gap: 1em; padding-bottom: 2.15em; }
@@ -1265,7 +1279,8 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .difficulty-mark { font-size: .9em; }
   :root[lang=en] .difficulty-mark { display: none; }
   .board-hint { font-size: 13px; }
-  .ranking tr { padding-inline: .75em; column-gap: .48em; grid-template-columns: 2em minmax(0,1fr) minmax(0,1fr) max-content; }
+  .ranking tr { padding-inline: .75em; --rank-width: 2.62em; --rate-width: 4.3em; }
+  .ranking .compact-key { font-size: 12px; }
   .ranking .model-link { gap: .45em; font-size: 14px; }
   .board-hint .open-hint { display: block; margin-left: 0; }
   .ranking .brand-mark { font-size: 13px; }
@@ -1276,10 +1291,8 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .ranking td b { font-weight: 600; }
 }
 @media screen and (max-width: 420px) {
-  .ranking tr { column-gap: .43em; }
   .ranking .expand-mark { display: none; }
   .ranking .model-link { letter-spacing: -.02em; }
-  .compact-key { margin-right: .32em; }
   .score-notes { font-size: 13px; }
 }
 @media screen and (max-width: 365px) {
@@ -1287,7 +1300,7 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .level-switch { gap: .25em; padding-inline: .2em; }
   .level-switch small { font-size: 12px; }
   :root[lang=en] .level-switch { flex-direction: column; gap: .05em; padding: .43em .2em; }
-  .ranking tr { padding-inline: .55em; column-gap: .42em; grid-template-columns: 2.18em minmax(0,1fr) minmax(0,1fr) max-content; }
+  .ranking tr { padding-inline: .55em; --rank-width: 2.5em; --rate-width: 4.13em; }
   .ranking tbody td:not(.place, .task-rate) { font-size: 12px; }
   .task-meter strong { font-size: 15px; }
   .ranking .model-link { font-size: 13px; }
@@ -1315,10 +1328,11 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .ranking thead th { font-size: 8pt; }
   .ranking :is(th, td) { padding-inline: .22em; }
   .model-link { min-height: 2.28em; padding-block: .26em; gap: .55em; }
-  .ranking .task-rate, .ranking thead .task-rate { width: 22%; text-align: center; }
-  .ranking .model { width: 37%; }
-  .ranking .task-count { width: 15%; }
-  .ranking .rubric-rate { width: 19%; }
+  .ranking .task-rate, .ranking thead .task-rate { width: 17%; text-align: center; }
+  .ranking .model { width: 31%; }
+  .ranking .task-count { width: 12%; }
+  .ranking .rubric-rate { width: 16%; }
+  .ranking .avg-price { width: 18%; }
   .task-rate strong { min-width: 0; margin-inline: auto; }
   .score-notes { font-size: 9pt; }
   .missing-note { margin-top: .5em; }

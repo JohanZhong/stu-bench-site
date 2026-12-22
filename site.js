@@ -3881,6 +3881,11 @@ function showScores(button) {
     };
     metric(["任务通过率", "Task pass rate"], plain(entry, ".task-rate strong"), "card-task");
     metric(["Rubric 通过率", "Rubric pass rate"], plain(entry, ".rubric-rate b"), "card-rubric");
+    const price = node("div", "card-price");
+    const amount = node("dd");
+    amount.append(node("b", "", plain(entry, ".avg-price b")));
+    price.append(node("dt", "", ["每题平均价格（美元）", "Avg. cost per task (USD)"]), amount);
+    list.append(price);
     const missing = Number(entry.dataset.missing);
     if (missing) block.append(node("p", "card-missing", [
       "有 " + missing + " 题未注明状态。",
