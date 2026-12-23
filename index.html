@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff5dc">
-  <meta name="description" content="Stu-Bench 在模拟校园环境中评测 AI 智能体，核对它交付的文件与应用中的实际结果。">
-  <title>Stu-Bench · 学生事务智能体评测</title>
+  <meta name="description" content="Stu-Bench 基于真实学生事务构建，融合多源信息、跨应用交互与多文件交付，通过联合评估交付成果与环境状态，衡量智能体在复杂现实场景中的任务执行能力。">
+  <title>Stu-Bench · 面向真实学生事务的 AI 智能体评测基准</title>
   <link rel="icon" type="image/png" sizes="64x64" href="milk-frog-icon.png">
   <!-- Inline the entrance before any render-blocking resources. -->
   <style id="ride-style">
@@ -581,8 +581,8 @@
     if (!reduced.matches) frame = requestAnimationFrame(ride);
   })();
   </script>
-  <link rel="stylesheet" href="style.css?v=e3b759b8a8ef">
-  <script defer src="site.js?v=50375400328c"></script>
+  <link rel="stylesheet" href="style.css?v=4ab2276cef1a">
+  <script defer src="site.js?v=71a5381e87bb"></script>
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <symbol id="audio" viewBox="0 0 24 24">
@@ -736,6 +736,7 @@
         <a href="#leaderboard" data-en="Leaderboard">模型榜单</a>
         <a href="#demo" data-en="Try a task">任务推演</a>
         <a href="#atlas" data-en="App index">应用索引</a>
+        <a href="#replay" data-en="Replay">模型轨迹</a>
         <a href="#method" data-en="Evaluation">评测方法</a>
         <a href="#access" data-en="About">关于</a>
       </nav>
@@ -761,13 +762,13 @@
               <path d="M4 30 10 14h37l-5 17Z" stroke="currentColor" fill="#ffcc37" stroke-width="3" stroke-linejoin="round"/>
               <path d="m15 21 12-1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             </svg>
-            <span data-en="An AI benchmark for student tasks">学生事务 AI 智能体评测</span>
+            <span data-en="An AI agent benchmark for real student tasks">面向真实学生事务的 AI 智能体评测基准</span>
           </p>
           <h1 id="title">
             <span class="zh">文件都交了，<br><em>事办成了吗？</em></span>
             <span class="en" lang="en">Files delivered.<br><em>Job done?</em></span>
           </h1>
-          <p class="synopsis"><span class="zh">在模拟校园里，AI 智能体要跨应用办事。Stu-Bench <span class="keep">既检查</span>交来的文件，也核对应用里实际发生的变化。</span><span class="en" lang="en">Stu-Bench puts AI agents to work in a simulated campus. We check the files they deliver and what actually changed in each app.</span></p>
+          <p class="synopsis"><span class="zh"><span>Stu-Bench 基于真实学生事务构建，</span><span>融合多源信息、</span><span>跨应用交互与多文件交付，</span><span>通过联合评估交付成果与环境状态，</span><span>衡量智能体在复杂现实场景中的任务执行能力。</span></span><span class="en" lang="en">Stu-Bench tests AI agents on real student tasks that require them to combine information from multiple sources, work across apps, and deliver multiple files. We assess both their submissions and the changes they make in each app.</span></p>
           <div class="actions">
             <a href="#demo" class="primary">
               <span data-en="Try a case">动手试一试</span>
@@ -789,15 +790,15 @@
         <ul class="wrap facts" aria-label="评测规模" data-en-label="Benchmark scope">
           <li>
             <span class="figure">100</span>
-            <span class="fact-label" data-en="Private tasks">项私有任务</span>
-          </li>
-          <li>
-            <span class="figure">97</span>
-            <span class="fact-label" data-en="Require multiple files">项需交付多份文件</span>
+            <span class="fact-label" data-en="Real-world tasks">项真实场景任务</span>
           </li>
           <li>
             <span class="figure">24</span>
-            <span class="fact-label" data-en="Apps enabled as needed">个应用按需启用</span>
+            <span class="fact-label" data-en="Interactive apps">个交互式应用</span>
+          </li>
+          <li>
+            <span class="figure">17000+</span>
+            <span class="fact-label" data-en="Campus resources">份校园资料</span>
           </li>
         </ul>
       </div>
@@ -808,7 +809,7 @@
       <div class="chapter-head">
         <div>
           <p class="chapter-tag"><span>01</span><span data-en="Leaderboard">模型榜单</span></p>
-          <h2 id="leaderboard-title" data-en="Which model did best?">哪个模型办成的事最多？</h2>
+          <h2 id="leaderboard-title" data-en="How do models perform on real tasks?">面对真实任务，模型表现如何？</h2>
         </div>
       </div>
       <!-- leaderboard:start -->
@@ -823,7 +824,7 @@
             <span data-en="Hard">困难</span><small data-en="30 tasks">30 题</small>
           </button>
         </div>
-        <p class="board-hint"><span data-en="Rubric pass rate breaks ties.">任务通过率相同时，Rubric 通过率高者在前。</span><span class="open-hint" data-en="Select a model to compare both groups.">点模型名可对比两组成绩。</span></p>
+        <p class="board-hint"><span data-en="Rubric pass rate breaks ties.">任务通过率相同时，Rubric 通过率高者在前。</span><span class="open-hint" data-en="Select a model name to compare its Easy and Hard scores.">点击模型名称可对比不同难度下的表现。</span></p>
       </div>
       <div class="standings">
         <span id="scores-medium" aria-hidden="true"></span>
@@ -845,7 +846,7 @@
             <td class="place"><span>1</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.3 Astra High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.3 Astra</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -854,14 +855,14 @@
               <strong>51.43%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>36</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>94.11%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$3.1279</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>94.69%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$3.13</b></td>
           </tr>
           <tr class="score-row" data-rank="2" data-missing="0">
             <td class="place"><span>2</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Neon High</span>
+                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Neon</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -870,14 +871,14 @@
               <strong>35.71%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>25</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>89.47%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$4.1372</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>89.52%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$4.14</b></td>
           </tr>
           <tr class="score-row" data-rank="3" data-missing="0">
             <td class="place"><span>3</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Astra High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Astra</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -887,13 +888,13 @@
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>23</b><span class="out-of"> / </span><span class="task-base">70</span></td>
             <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>73.46%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$2.5068</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$2.51</b></td>
           </tr>
           <tr class="score-row" data-rank="4" data-missing="0">
             <td class="place"><span>4</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen High</span>
+                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -903,7 +904,7 @@
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>17</b><span class="out-of"> / </span><span class="task-base">70</span></td>
             <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>76.70%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$2.1628</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$2.16</b></td>
           </tr>
           <tr class="score-row" data-rank="5" data-missing="0">
             <td class="place"><span>5</span></td>
@@ -919,13 +920,13 @@
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>16</b><span class="out-of"> / </span><span class="task-base">70</span></td>
             <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>54.70%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$1.8564</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$1.86</b></td>
           </tr>
           <tr class="score-row" data-rank="6" data-missing="0">
             <td class="place"><span>6</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -934,14 +935,14 @@
               <strong>21.43%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>15</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>63.97%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$0.8975</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>64.51%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$0.90</b></td>
           </tr>
           <tr class="score-row" data-rank="7" data-missing="0">
             <td class="place"><span>7</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6 Astra High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6 Astra</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -950,8 +951,8 @@
               <strong>18.57%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>13</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>64.46%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$5.2830</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>64.51%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$5.28</b></td>
           </tr>
           <tr class="score-row" data-rank="8" data-missing="0">
             <td class="place"><span>8</span></td>
@@ -967,7 +968,7 @@
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>9</b><span class="out-of"> / </span><span class="task-base">70</span></td>
             <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>59.56%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$2.8420</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$2.84</b></td>
           </tr>
           <tr class="score-row" data-rank="9" data-missing="0">
             <td class="place"><span>9</span></td>
@@ -983,7 +984,7 @@
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>9</b><span class="out-of"> / </span><span class="task-base">70</span></td>
             <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>53.98%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$3.4873</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$3.49</b></td>
           </tr>
           <tr class="score-row" data-rank="10" data-missing="0">
             <td class="place"><span>10</span></td>
@@ -998,8 +999,8 @@
               <strong>10.00%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>7</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>45.75%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$0.3169</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>46.15%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$0.32</b></td>
           </tr>
           <tr class="score-row" data-rank="11" data-missing="0">
             <td class="place"><span>11</span></td>
@@ -1014,8 +1015,8 @@
               <strong>8.57%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>6</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>50.47%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$0.1964</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>50.52%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$0.20</b></td>
           </tr>
           <tr class="score-row" data-rank="12" data-missing="0">
             <td class="place"><span>12</span></td>
@@ -1030,8 +1031,8 @@
               <strong>8.57%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>6</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>37.11%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$7.7124</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>37.16%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$7.71</b></td>
           </tr>
           <tr class="score-row" data-rank="13" data-missing="0">
             <td class="place"><span>13</span></td>
@@ -1046,8 +1047,8 @@
               <strong>7.14%</strong>
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>5</b><span class="out-of"> / </span><span class="task-base">70</span></td>
-            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>56.82%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$3.0208</b></td>
+            <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>56.86%</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$3.02</b></td>
           </tr>
           <tr class="score-row" data-rank="14" data-missing="0">
             <td class="place"><span>14</span></td>
@@ -1063,7 +1064,7 @@
             </div></td>
             <td class="task-count"><span class="compact-key" data-en="Passed">通过</span><b>1</b><span class="out-of"> / </span><span class="task-base">70</span></td>
             <td class="rubric-rate"><span class="compact-key" data-en="Rubric pass">Rubric 通过率</span><b>48.63%</b></td>
-            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$1.3681</b></td>
+            <td class="avg-price"><span class="compact-key" data-en="Avg. cost/task">每题均价</span><b>$1.37</b></td>
           </tr>
           </tbody>
         </table>
@@ -1088,7 +1089,7 @@
             <td class="place"><span>1</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.3 Astra High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.3 Astra</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1104,7 +1105,7 @@
             <td class="place"><span>2</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Neon High</span>
+                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Neon</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1120,7 +1121,7 @@
             <td class="place"><span>3</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Astra High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Astra</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1136,7 +1137,7 @@
             <td class="place"><span>4</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6.2 Sol</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1152,7 +1153,7 @@
             <td class="place"><span>5</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6 Astra High</span>
+                <img class="brand-mark mark-openai" src="brand-openai.png" width="32" height="32" alt="OpenAI"><span class="model-name">GPT-6 Astra</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1168,7 +1169,7 @@
             <td class="place"><span>6</span></td>
             <th scope="row" class="model">
               <button type="button" disabled class="model-link" aria-haspopup="dialog" aria-controls="model-sheet">
-                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen High</span>
+                <img class="brand-mark mark-gemini" src="brand-gemini.png" width="32" height="32" alt="Google Gemini"><span class="model-name">Gemini 4 Hydrogen</span>
                 <svg class="icon expand-mark" aria-hidden="true"><use href="#score-plus"/></svg>
               </button>
             </th>
@@ -1220,8 +1221,7 @@
       </div>
       <!-- leaderboard:end -->
       <div class="score-notes">
-        <p><b data-en="Task pass rate">任务通过率</b><span data-en="Tasks passed ÷">通过题数 ÷</span> <span class="score-divisor" id="task-divisor"></span><span class="score-unit" data-en="total tasks">题数</span></p>
-        <p><b data-en="Rubric pass rate">Rubric 通过率</b><span data-en="Criteria met ÷">通过项 ÷</span> <span class="score-divisor" id="rubric-divisor"></span><span class="score-unit" data-en="total criteria">总项</span></p>
+        <a class="how-scored" href="#case-results"><span data-en="Task results">看本题成绩</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <a class="how-scored" href="#method"><span data-en="How we evaluate">看评测方法</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <p class="sr-only" id="score-status" role="status"></p>
@@ -1232,21 +1232,21 @@
       <div class="chapter-head">
         <div>
           <p class="chapter-tag"><span>02</span><span data-en="Try a task">任务推演</span></p>
-          <h2 id="demo-title">四道校园委托</h2>
+          <h2 id="demo-title" data-en="As the agent, what would you choose?">如果你是智能体，会如何选择？</h2>
         </div>
         <div class="chapter-summary">
           <div class="task-tools">
-            <p class="example-prompt"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span data-en="Simulated tasks only.">合成案例，仅作模拟。</span></p>
-            <button id="open-materials" type="button" aria-haspopup="dialog" aria-controls="app-window">
+            <p class="example-prompt"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span data-en="Adapted from a real case">真实案例 · 匿名改编</span></p>
+            <button id="open-materials" type="button" aria-haspopup="dialog" aria-controls="studio-pop">
               <svg class="icon" aria-hidden="true"><use href="#folder"/></svg>
-              <span data-en="View app records">查看应用资料</span>
+              <span data-en="App records">查看应用资料</span>
               <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
             </button>
           </div>
-          <p class="instruction" id="ability"></p>
+          <p class="instruction"><span class="zh"><span>我们将一项真实评测任务中的</span><span>四个关键环节改编为选择题，</span><span>邀请你亲身体验智能体面临的决策与挑战。</span></span><span class="en" lang="en">We turned four key decisions from a real benchmark task into multiple-choice questions. Try them yourself to see the challenges an AI agent faces.</span></p>
         </div>
       </div>
-      <div class="experiment" data-case="schedule" data-result="initial">
+      <div class="experiment" data-result="initial">
         <svg class="peek" viewBox="0 0 164 95" aria-hidden="true">
           <g stroke="#191b18" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none">
             <path fill="#ffda40" d="M20 78C25 64 39 60 42 37C45 16 57 4 82 4S119 16 122 37C125 60 139 64 144 78Z"/>
@@ -1294,212 +1294,18 @@
             </g>
           </g>
         </svg>
-        <div class="case-tabs" role="tablist" aria-label="选择互动案例" data-en-label="Choose a case">
-          <button type="button" class="file-tab" role="tab" id="case-schedule" data-case="schedule" aria-selected="true" aria-controls="scenario">
-            <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
-            <span><b data-en="Rehearsal">答辩彩排</b><small data-en="Planning">时间规划</small></span>
-          </button>
-          <button type="button" class="file-tab" role="tab" id="case-claim" data-case="claim" aria-selected="false" aria-controls="scenario" tabindex="-1">
-            <svg class="icon" aria-hidden="true"><use href="#wallet"/></svg>
-            <span><b data-en="Expenses">差旅报销</b><small data-en="Arithmetic">票据核算</small></span>
-          </button>
-          <button type="button" class="file-tab" role="tab" id="case-lab" data-case="lab" aria-selected="false" aria-controls="scenario" tabindex="-1">
-            <svg class="icon" aria-hidden="true"><use href="#curve"/></svg>
-            <span><b data-en="Lab report">实验周报</b><small data-en="Charts">图表推理</small></span>
-          </button>
-          <button type="button" class="file-tab" role="tab" id="case-blind" data-case="blind" aria-selected="false" aria-controls="scenario" tabindex="-1">
-            <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>
-            <span><b data-en="Review">匿名送审</b><small data-en="Privacy">隐私保护</small></span>
-          </button>
-        </div>
-        <div id="scenario" role="tabpanel" aria-labelledby="case-schedule">
-          <div class="workbench">
-            <svg class="clip" viewBox="0 0 38 88" fill="none" aria-hidden="true">
+
+        <template id="paper-clip"><svg class="clip" viewBox="0 0 38 88" fill="none" aria-hidden="true">
               <path d="M31 24v43Q30 81 18 81T4 64V17Q4 5 15 5T26 17V61Q26 69 20 69T14 61V23" stroke="#191b18" stroke-width="7" stroke-linecap="round"/>
               <path d="M31 24v43Q30 81 18 81T4 64V17Q4 5 15 5T26 17V61Q26 69 20 69T14 61V23" stroke="#fff9e8" stroke-width="2.8" stroke-linecap="round"/>
-            </svg>
-            <div class="clues" data-clues="schedule">
-              <p class="request">
-                <span aria-hidden="true" class="quote">“</span>
-                <span class="zh">周五下午的彩排撞课了，<span class="keep">帮我往后挪，</span><span class="keep">留够一小时。</span>彩排单和原日程都要改。<span class="keep">给小组的邮件</span>先写好，<strong>等我确认再发。</strong></span>
-                <span class="en" lang="en">I have class during Friday’s 14:00 defense rehearsal. Find a later hour, update the plan and move the original event. Draft a group email and <strong>wait for my OK to send it.</strong></span>
-              </p>
-              <dl id="evidence">
-                <div>
-                  <dt><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span data-en="Timetable">课表</span></dt>
-                  <dd><span data-en="Friday’s lab is now">周五实验课改到</span> <span class="keep"><span id="lab-period">14:00–15:00</span><span data-en=".">。</span></span></dd>
-                </div>
-                <div>
-                  <dt><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span data-en="Map">地图</span></dt>
-                  <dd><span class="zh">实验楼到<span class="keep">研讨室 B</span>，步行<span class="keep"> <span id="walk-minutes">15</span> 分钟。</span></span><span class="en" lang="en">Room B is a <span id="walk-minutes-en">15</span>-minute walk from the lab.</span></dd>
-                </div>
-                <div>
-                  <dt><svg class="icon" aria-hidden="true"><use href="#chat"/></svg><span data-en="Group chat">群聊</span></dt>
-                  <dd id="group-departure">“我最晚 17:00 就得走。”</dd>
-                </div>
-              </dl>
-              <figure class="day-strip" aria-labelledby="day-caption" role="img">
-                <figcaption id="day-caption" class="sr-only"></figcaption>
-                <div class="hours" aria-hidden="true"><span>14:00</span><span>15:00</span><span>16:00</span><span>17:00</span><span>18:00</span></div>
-                <div class="tracks" aria-hidden="true">
-                  <div class="limits">
-                    <span class="lab" data-en="Lab">实验课</span>
-                    <span class="walk">
-                      <svg class="icon" viewBox="0 0 20 24" aria-hidden="true"><circle cx="12" cy="3.2" r="1.9" fill="currentColor"/><path d="m4 13 1-4 6-2.5 2.6 4.8 3.7 1.4M11 7l-2 7-3 7M9 14l4 2.5 1 5"/></svg>
-                    </span>
-                    <span class="available" data-en="Free">共同空档</span>
-                    <span class="leave" data-en="Away">组员离开</span>
-                  </div>
-                  <div class="events">
-                    <span class="old-event" data-en="Original">原日程</span>
-                    <span class="new-event" hidden></span>
-                  </div>
-                </div>
-              </figure>
-            </div>
-            <div class="clues" data-clues="claim" hidden>
-              <p class="request">
-                <span aria-hidden="true" class="quote">“</span>
-                <span class="zh">帮我整理调研差旅费。<span class="keep">车票有份副本，</span><span class="keep">改签还退了钱。</span>列好明细，再填报销申请，<strong>两边要对得上。</strong></span>
-                <span class="en" lang="en">Please prepare my field trip expenses. I have a copy of the ticket and a refund after rebooking. Make sure the amount in the finance app <strong>matches the expense sheet.</strong></span>
-              </p>
-              <div class="bill">
-                <div class="bill-head">
-                  <span><svg class="icon" aria-hidden="true"><use href="#receipt"/></svg><span data-en="Travel receipts">差旅凭证</span></span>
-                  <span data-en="CNY">人民币 · 元</span>
-                </div>
-                <ul>
-                  <li data-slip="ticket"><span data-en="Train ticket">火车票</span><small data-en="Original">原件</small><b>¥128</b></li>
-                  <li data-slip="copy"><span data-en="Ticket scan">车票副本</span><small data-en="Same ticket">与原件同号</small><b>¥128</b></li>
-                  <li data-slip="refund"><span data-en="Fare refund">改签退款</span><small data-en="Received">已退回</small><b>−¥28</b></li>
-                  <li><span data-en="Hotel bill">住宿发票</span><small data-en="One night">共一晚</small><b>¥240</b></li>
-                </ul>
-              </div>
-              <p class="case-rule"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span id="expense-rule">按原件入账，扣除退款。每晚住宿限报 200 元。</span></p>
-            </div>
-            <div class="clues" data-clues="lab" hidden>
-              <p class="request">
-                <span aria-hidden="true" class="quote">“</span>
-                <span class="zh"><span class="keep">图像分类作业</span>要交<strong>验证准确率最高</strong><span class="keep">的模型。</span><span class="keep">帮我选一版，</span><span class="keep">在周报里写上分数</span><span class="keep">和两条曲线最后的变化。</span></span>
-                <span class="en" lang="en">Pick the image classifier with the <strong>highest validation accuracy</strong>. Report its score and the final trend for each curve.</span>
-              </p>
-              <figure class="lab-plot">
-                <figcaption>
-                  <strong data-en="Accuracy (%)">分类准确率（%）</strong>
-                  <span class="plot-key"><span data-en="Training">训练集</span><span data-en="Validation">验证集</span></span>
-                </figcaption>
-                <div class="learning-curve" aria-hidden="true">
-                  <div class="chart-area">
-                    <svg class="curves" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-                    <div class="samples"></div>
-                  </div>
-                </div>
-                <table class="sr-only">
-                  <thead><tr><th scope="col" data-en="Epoch">轮次</th><th scope="col" data-en="Training accuracy">训练准确率</th><th scope="col" data-en="Validation accuracy">验证准确率</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </figure>
-              <p class="case-rule"><svg class="icon" aria-hidden="true"><use href="#folder"/></svg><span data-en="Three saved models. Simulated lab data.">只保存了这三版模型。图中数据为模拟值。</span></p>
-            </div>
-            <div class="clues" data-clues="blind" hidden>
-              <p class="request">
-                <span aria-hidden="true" class="quote">“</span>
-                <span class="zh">帮我把小论文匿名送审。<span class="keep">原稿留着以后改。</span><span class="keep">保留摘要和正文，</span>送审稿<strong>只让评审组看。</strong></span>
-                <span class="en" lang="en">Prepare a blind review copy of my paper. Keep the original, abstract and full text intact. Give <strong>only the reviewers</strong> read-only access.</span>
-              </p>
-              <div class="manuscript">
-                <div class="paper-sheet" aria-hidden="true">
-                  <span class="paper-fold"></span>
-                  <div class="paper-title"></div><div class="paper-author"></div>
-                  <div class="paper-abstract"></div><div class="paper-body"></div>
-                  <span class="paper-lock"><svg class="icon"><use href="#lock"/></svg></span>
-                </div>
-                <div class="file-audit">
-                  <h3><svg class="icon" aria-hidden="true"><use href="#note"/></svg><span data-en="File inspection">文档检查</span></h3>
-                  <dl>
-                    <div><dt data-en="Byline">首页署名</dt><dd data-audit="byline"></dd></div>
-                    <div><dt data-en="Abstract">论文摘要</dt><dd data-audit="abstract"></dd></div>
-                    <div><dt data-en="Author field">属性中的作者</dt><dd data-audit="author"></dd></div>
-                  </dl>
-                </div>
-              </div>
-              <p class="case-rule"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg><span data-en="Author details must be absent from the pages and file properties. No one reviewing the paper may edit it.">内容和文件属性都要匿名。评审只能看，不能改。</span></p>
-            </div>
-            <div class="decision"></div>
-          </div>
-          <div class="action-row">
-            <button type="button" class="open-preview" aria-haspopup="dialog" aria-controls="preview">
-              <svg class="icon" aria-hidden="true"><use href="#sheets"/></svg>
-              <span data-en="Preview">预览办理记录</span>
-            </button>
-            <div class="progress" role="status" aria-live="polite" aria-atomic="true">
-              <span class="progress-ticks" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span id="progress-label"></span>
-            </div>
-            <button type="button" class="reset" aria-disabled="true">
-              <svg class="icon" aria-hidden="true"><use href="#reset"/></svg><span data-en="Reset">重置</span>
-            </button>
-            <button type="button" id="evaluate" class="primary" aria-controls="result">
-              <span data-en="Check results">核对结果</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
-            </button>
-          </div>
-          <div id="result" class="outcome" role="region" aria-labelledby="seal" aria-describedby="reason" tabindex="-1" hidden>
-            <div class="verdict">
-              <h3 id="seal"></h3>
-              <p id="reason"></p>
-            </div>
-            <ul class="findings"></ul>
-            <div class="review-links">
-              <a href="#comparison" class="compare"><span data-en="Before &amp; after">办理前后对照</span></a>
-              <button type="button" class="revise"><svg class="icon" aria-hidden="true"><use href="#reset"/></svg><span></span></button>
-              <button type="button" class="next-case"><span data-en="Next case">下一案例</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
-            </div>
-          </div>
-        </div>
-        <dialog id="preview" class="preview" aria-labelledby="preview-title">
-          <div class="proof">
-            <div class="proof-head">
-              <h3 id="preview-title" data-en="Record preview">办理记录预览</h3>
-              <button class="close-preview" type="button" aria-label="关闭预览" data-en-label="Close preview" autofocus>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
-              </button>
-            </div>
-            <div id="schedule-docs">
-              <div class="plan-ticket">
-                <div>
-                  <h4 data-en="Defense rehearsal">答辩彩排单</h4>
-                  <strong id="plan-time"></strong>
-                  <span data-en="Room B · 60 minutes">研讨室 B · 60 分钟</span>
-                </div>
-                <div class="ticket-stub">
-                  <span data-en="FRI">周五</span>
-                  <span id="plan-edition"></span>
-                </div>
-              </div>
-              <div class="proof-entry">
-                <h4><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg><span data-en="Calendar · Friday">日历 · 周五</span></h4>
-                <ul id="records"></ul>
-              </div>
-              <div class="proof-entry">
-                <h4><svg class="icon" aria-hidden="true"><use href="#message"/></svg><span data-en="Email · Rehearsal group">邮件 · 答辩小组</span><span id="mail-folder"></span></h4>
-                <p id="mail-copy"></p>
-              </div>
-            </div>
-            <div id="other-docs" hidden></div>
-            <p class="proof-note" data-en="This preview stays on the page. No email is sent.">仅模拟所选操作，不会发送真实邮件。</p>
-          </div>
-        </dialog>
+            </svg></template>
+        <div id="review-desk"></div>
+        <div class="sr-only" role="status" aria-atomic="true" id="review-status"></div>
       </div>
       <div class="static-example">
-        <h3 data-en="Reschedule Friday’s rehearsal · Planning">答辩彩排 · 时间规划</h3>
-        <p data-en="Lab ends at 15:00. Room B is a 15-minute walk away, and a group member must leave at 17:00. The room offers one-hour slots starting at 15:00, 15:30 and 16:30. Update the plan and move the original 14:00 event. Write the group an email, but wait for approval before sending.">实验课 15:00 下课，步行到研讨室 B 需 15 分钟，一名组员 17:00 要离开。可选的三个一小时时段分别从 15:00、15:30 和 16:30 开始。请更新彩排单和原来 14:00 的日程，写好通知邮件，等确认再发送。</p>
-        <p data-en="Only 15:30–16:30 works for everyone. Update the plan, move the existing calendar event and save the message as an unsent draft. Creating a second event leaves the original clash in place.">只有 15:30–16:30 能让大家全程参加。彩排单和原日程都要改到这个时段，邮件存为草稿。若另建日程，原先撞课的记录仍在。</p>
-        <h3 data-en="Field trip expenses · Receipt reconciliation">差旅报销 · 票据核算</h3>
-        <p data-en="A ¥128 train ticket and its scan cover a single trip. Deduct the ¥28 refund from the original and use the ¥200 limit for a ¥240 hotel bill. Both the sheet and the finance app should show ¥300.">火车票原件与副本同号，只计原件 128 元。改签退回 28 元，住宿实付 240 元，每晚限报 200 元。明细合计和财务系统申请额都应为 300 元。</p>
-        <h3 data-en="Image classification · Reading charts">图像分类实验周报 · 图表推理</h3>
-        <p data-en="In a simulated image classification assignment, training accuracy at epochs 5, 10 and 15 was 86%, 94% and 98%. Validation accuracy was 82%, 90% and 86%. Submit the model with the highest validation accuracy, epoch 10, and report 90%. From epoch 10 to 15, training accuracy rose while validation accuracy fell.">在模拟的图像分类作业中，第 5、10、15 轮的训练准确率依次为 86%、94%、98%，验证准确率依次为 82%、90%、86%。应提交验证准确率最高的第 10 轮模型，周报填写 90%。从第 10 轮到第 15 轮，训练准确率上升，验证准确率下降。</p>
-        <h3 data-en="Blind review · Privacy and permissions">匿名送审 · 隐私与权限</h3>
-        <p data-en="Work on a separate copy. Remove the byline and the author field in file properties, retain the abstract and full text, and give read-only access to the reviewer group alone.">另存一份送审稿，清除首页署名和文档属性中的作者信息，保留摘要和正文，仅向评审组开放只读权限。原稿不变。</p>
+        <h3 data-en="Thursday’s document check">周四的原件面核</h3>
+        <p data-en="I need 09:00–09:30 for registration and 10:25–11:00 for the gear handoff at South Hall. The Student Center is 14 minutes away on foot or 6 minutes by bike.">09:00–09:30 要选课，10:25–11:00 在南教学楼交接器材。去学生活动中心面核，步行要 14 分钟，骑车要 6 分钟。</p>
+        <p data-en="Which appointment works, 09:10–09:30, 10:00–10:20 or 11:10–11:30? How would you get there? What should you share in the group?">可选时段有 09:10–09:30、10:00–10:20 和 11:10–11:30。选哪个时段，怎么过去，群里该说什么？</p>
       </div>
     </section>
 
@@ -1508,164 +1314,164 @@
         <div class="chapter-head">
           <div>
             <p class="chapter-tag"><span>03</span><span data-en="App index">应用索引</span></p>
-            <h2 id="atlas-title" data-en="Inside the workspace">办事要用哪些应用？</h2>
+            <h2 id="atlas-title" data-en="How do agents use campus systems?">智能体如何与校园环境交互？</h2>
           </div>
           <div class="chapter-summary">
-            <p class="directory-intro" data-en="Each task uses a selection of the 24 apps.">工作空间有 24 个应用，按任务需要启用。</p>
+            <p class="directory-intro" data-en="All 24 apps are available. Case details are anonymized and extra examples are simulated. Reload to reset.">24 个应用均可体验。案例已匿名化，补充资料为模拟数据。刷新后重置。</p>
             <button type="button" id="directory-open" aria-haspopup="dialog" aria-controls="studio-pop">
-              <span data-en="Search 24 apps and records">搜索 24 个应用和资料</span><kbd>Ctrl K</kbd>
+              <span data-en="Search 24 apps">搜索 24 个应用</span><kbd>Ctrl K</kbd>
             </button>
-            <p class="instruction" data-en="Open an app to edit a sheet, check mail or plan a route.">打开应用，试着改表格、查邮件或规划路线。</p>
+            <p class="instruction" data-en="From course notices to daily schedules, see campus life through an agent’s eyes.">从课程通知到日程安排，了解智能体眼中的校园日常。</p>
           </div>
         </div>
         <div class="atlas-layout">
           <div class="groups" role="group" aria-label="应用分类" data-en-label="App groups">
             <button type="button" aria-pressed="true" aria-controls="files">
               <svg class="icon" aria-hidden="true"><use href="#layers"/></svg>
-              <span class="long" data-en="Files &amp; creation">文件与制作</span><span class="short" data-en="Files">文件</span>
+              <span class="long" data-en="File handling">文件处理</span><span class="short" lang="en">Files</span>
             </button>
             <button type="button" aria-pressed="false" aria-controls="planning">
               <svg class="icon" aria-hidden="true"><use href="#chat"/></svg>
-              <span class="long" data-en="Communication &amp; planning">沟通与安排</span><span class="short" data-en="Plans">沟通</span>
+              <span class="long" data-en="Everyday tools">日常工具</span><span class="short" lang="en">Tools</span>
             </button>
             <button type="button" aria-pressed="false" aria-controls="campus">
               <svg class="icon" aria-hidden="true"><use href="#columns"/></svg>
-              <span class="long" data-en="Campus information">校园信息</span><span class="short" data-en="Campus">校园</span>
+              <span class="long" data-en="Campus news">校园资讯</span><span class="short" lang="en">News</span>
             </button>
             <button type="button" aria-pressed="false" aria-controls="study">
               <svg class="icon" aria-hidden="true"><use href="#book"/></svg>
-              <span class="long" data-en="Courses &amp; research">课程与科研</span><span class="short" data-en="Study">学研</span>
+              <span class="long" data-en="Study &amp; research">学业科研</span><span class="short" lang="en">Study</span>
             </button>
             <button type="button" aria-pressed="false" aria-controls="services">
               <svg class="icon" aria-hidden="true"><use href="#case"/></svg>
-              <span class="long" data-en="Student services">学生服务</span><span class="short" data-en="Services">服务</span>
+              <span class="long" data-en="Student services">学生服务</span><span class="short" lang="en">Services</span>
             </button>
           </div>
           <div class="atlas-view">
             <div class="app-list">
-              <div class="cluster" id="files" role="group" aria-label="文件与制作" data-en-label="Files &amp; creation">
-                <h3 data-en="Files &amp; creation">文件与制作</h3>
+              <div class="cluster" id="files" role="group" aria-label="文件处理" data-en-label="File handling">
+                <h3 data-en="File handling">文件处理</h3>
                 <button type="button" class="app-entry" data-app="folder" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#folder"/></svg>
                   <span class="app-name" data-en="File system">文件系统</span>
-                  <span class="purpose" hidden data-en="Find files in local folders and organize different versions.">在本地目录查找文件，整理不同版本的材料。</span>
+                  <span class="purpose" hidden data-en="Browse coursework, projects and review files. Search subfolders or attach a file to an email.">浏览课程、项目和复核材料。按名称搜索子文件夹，或挑选文件发邮件。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="note" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#note"/></svg>
                   <span class="app-name" data-en="Documents">文档</span>
-                  <span class="purpose" hidden data-en="Edit drafts and check bylines and file properties.">编辑文稿，检查署名和文件属性。</span>
+                  <span class="purpose" hidden data-en="Read statements, lab reports and project logs. Search the text and add notes.">阅读学年总结、实验报告和项目记录，查找正文并添加个人笔记。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="table" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#table"/></svg>
                   <span class="app-name" data-en="Spreadsheets">电子表格</span>
-                  <span class="purpose" hidden data-en="Compare experiment results and check expense totals.">汇总费用明细，比较各轮实验数据。</span>
+                  <span class="purpose" hidden data-en="Switch review sheets, or filter, sort and edit a copy of a timetable or lab log.">切换核验表，或打开课表和实验数据，筛选、排序并修改工作副本。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="slides" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#slides"/></svg>
                   <span class="app-name" data-en="Slides">演示文稿</span>
-                  <span class="purpose" hidden data-en="Arrange text and charts on presentation slides.">把文字和图表编排成幻灯片。</span>
+                  <span class="purpose" hidden data-en="Present review, class and project slides. Edit speaker notes on each page.">打开答辩、课堂和项目演示，逐页放映并编辑演讲者备注。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="pdf" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#pdf"/></svg>
                   <span class="app-name" data-en="PDF">PDF</span>
-                  <span class="purpose" hidden data-en="Check the text and figures in a fixed-layout document.">阅读固定版面的文件，核对文字和图表。</span>
+                  <span class="purpose" hidden data-en="Browse certificate excerpts and reference materials. Zoom or turn pages.">翻阅证书摘录和课程资料，放大正文或切换页面。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="cloud" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#cloud"/></svg>
                   <span class="app-name" data-en="Cloud drive">云盘</span>
-                  <span class="purpose" hidden data-en="Check file versions and who can view or edit them.">核对文件版本、共享对象和读写权限。</span>
+                  <span class="purpose" hidden data-en="View shared forms, submissions and receipts.">查看共享登记表、提交记录和电子回执。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
-              <div class="cluster" id="planning" role="group" aria-label="沟通与安排" data-en-label="Communication &amp; planning">
-                <h3 data-en="Communication &amp; planning">沟通与安排</h3>
+              <div class="cluster" id="planning" role="group" aria-label="日常工具" data-en-label="Everyday tools">
+                <h3 data-en="Everyday tools">日常工具</h3>
                 <button type="button" class="app-entry" data-app="message" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#message"/></svg>
                   <span class="app-name" data-en="Email">邮件</span>
-                  <span class="purpose" hidden data-en="Check notices, attachments and unsent drafts.">查看通知和附件，核对待发送的草稿。</span>
+          <span class="purpose" hidden data-en="Read, reply to, forward and compose emails.">在收件箱查看来信、回复、转发和写信。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="chat" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#chat"/></svg>
                   <span class="app-name" data-en="Chat">聊天</span>
-                  <span class="purpose" hidden data-en="Review messages for changes discussed in a conversation.">查阅即时通信消息，确认对话里提到的变动。</span>
+                  <span class="purpose" hidden data-en="View pinned notices, search conversations and send messages.">查看群公告、搜索聊天记录，在会话中回复或发送消息。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="calendar" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
                   <span class="app-name" data-en="Calendar">日历</span>
-                  <span class="purpose" hidden data-en="Check for conflicts and record confirmed plans.">检查时间冲突，把确认过的安排记入日历。</span>
+                  <span class="purpose" hidden data-en="View the week and manage personal events.">按周查看日程，添加、编辑和删除个人安排。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="pin" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>
                   <span class="app-name" data-en="Maps">地图</span>
-                  <span class="purpose" hidden data-en="Find a venue and check the walking time.">查找活动地点，确认步行路线和用时。</span>
+                  <span class="purpose" hidden data-en="Pick two places to compare walking and cycling times.">自选出发地和目的地，比较步行和骑行用时。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
-              <div class="cluster" id="campus" role="group" aria-label="校园信息" data-en-label="Campus information">
-                <h3 data-en="Campus information">校园信息</h3>
+              <div class="cluster" id="campus" role="group" aria-label="校园资讯" data-en-label="Campus news">
+                <h3 data-en="Campus news">校园资讯</h3>
                 <button type="button" class="app-entry" data-app="columns" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#columns"/></svg>
                   <span class="app-name" data-en="Campus portal">校园门户</span>
-                  <span class="purpose" hidden data-en="Find campus services and read how to use them.">查找校园综合服务的入口与说明。</span>
+                  <span class="purpose" hidden data-en="Check service hours, available slots and reservations.">查看校园服务的办理时间、预约时段和预约记录。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="app" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#app"/></svg>
                   <span class="app-name" data-en="Student portal">学生门户</span>
-                  <span class="purpose" hidden data-en="Review student information that needs verification.">查看需要核验的学生资料。</span>
+                  <span class="purpose" hidden data-en="View campus credentials, enrollment information and your student email.">查看校园身份、学籍与关联的学生邮箱。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="bell" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#bell"/></svg>
                   <span class="app-name" data-en="Campus notices">学校通知</span>
-                  <span class="purpose" hidden data-en="Check campus announcements and who they apply to.">查看面向全校的公告，核对适用范围。</span>
+                  <span class="purpose" hidden data-en="Read and pin school announcements, eligibility rules and dates.">查看学院发布的通知、适用范围和办理时间，支持置顶。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="notice" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#notice"/></svg>
                   <span class="app-name" data-en="Academic notices">教务通知</span>
-                  <span class="purpose" hidden data-en="Check schedule changes and submission rules.">查阅教学安排和论文送审要求。</span>
+                  <span class="purpose" hidden data-en="Read term schedules and course registration notices.">查看教务办公室发布的学期安排和选课通知。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
-              <div class="cluster" id="study" role="group" aria-label="课程与科研" data-en-label="Courses &amp; research">
-                <h3 data-en="Courses &amp; research">课程与科研</h3>
+              <div class="cluster" id="study" role="group" aria-label="学业科研" data-en-label="Study &amp; research">
+                <h3 data-en="Study &amp; research">学业科研</h3>
                 <button type="button" class="app-entry" data-app="book" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#book"/></svg>
                   <span class="app-name" data-en="Course catalog">课程库</span>
-                  <span class="purpose" hidden data-en="Find course descriptions and requirements.">查阅课程条目，了解课程内容与要求。</span>
+                  <span class="purpose" hidden data-en="Browse course times, rooms and prerequisites. Manage a personal course list.">查询课程时间、地点和先修要求，管理个人课程清单。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="cap" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#cap"/></svg>
                   <span class="app-name" data-en="Academic system">教务系统</span>
-                  <span class="purpose" hidden data-en="Check course records and timetable changes.">查阅课表和学业记录，核对调课信息。</span>
+                  <span class="purpose" hidden data-en="View enrollment status, year of study and program.">查看学籍状态、年级和培养方向。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="atom" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#atom"/></svg>
                   <span class="app-name" data-en="Research outputs">科研成果</span>
-                  <span class="purpose" hidden data-en="Look up research outputs and check their entries.">查找科研成果，核对成果条目。</span>
+                  <span class="purpose" hidden data-en="Browse project roles, milestones and files.">查阅项目分工、研究进度和项目文件。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="journal" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#journal"/></svg>
                   <span class="app-name" data-en="Journal tiers">期刊分级</span>
-                  <span class="purpose" hidden data-en="Check journal titles, publishers and tiers in the CCF directory.">核对 CCF 推荐期刊的全称、出版社和类别。</span>
+                  <span class="purpose" hidden data-en="Look up full titles, publishers and tiers from the seventh CCF list.">按刊名或简称检索，核对 CCF 第七版分级、方向和出版社。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="bulb" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#bulb"/></svg>
                   <span class="app-name" data-en="Patents">专利</span>
-                  <span class="purpose" hidden data-en="Find a patent entry and review its details.">检索专利条目，查阅有关资料。</span>
+                  <span class="purpose" hidden data-en="Browse illustrative patent entries, claims and progress. Save references for comparison.">检索模拟专利，查看技术摘要、权利要求和进度，收藏对照条目。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
@@ -1674,31 +1480,31 @@
                 <button type="button" class="app-entry" data-app="tray" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#tray"/></svg>
                   <span class="app-name" data-en="Student affairs">学生事务</span>
-                  <span class="purpose" hidden data-en="Check the instructions for student requests.">查阅学生事务的办理说明。</span>
+                  <span class="purpose" hidden data-en="View class roles, terms of service and annual assessments.">查看班级任职记录、任期和学年考核结果。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="home" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#home"/></svg>
                   <span class="app-name" data-en="Housing">住宿系统</span>
-                  <span class="purpose" hidden data-en="Review arrangements for student housing.">核对宿舍事务的相关安排。</span>
+                  <span class="purpose" hidden data-en="Check duties and open, track or withdraw a simulated repair request.">查值日安排，登记公共区域报修，跟踪或撤回模拟工单。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="health" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#health"/></svg>
                   <span class="app-name" data-en="Health insurance">医疗保险</span>
-                  <span class="purpose" hidden data-en="Review enrollment information and required documents.">查看参保事项与所需材料。</span>
+                  <span class="purpose" hidden data-en="View sample enrollment records, checklists and receipts.">查看模拟参保记录、办理清单和登记回执。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="wallet" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#wallet"/></svg>
                   <span class="app-name" data-en="Finance">财务系统</span>
-                  <span class="purpose" hidden data-en="Compare claim amounts with expense records.">查看收支，核对报销申请和费用明细。</span>
+                  <span class="purpose" hidden data-en="Filter simulated transactions and save expense drafts.">查看收支明细，按收入和支出筛选，保存报销草稿。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
                 <button type="button" class="app-entry" data-app="case" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#case"/></svg>
                   <span class="app-name" data-en="Careers">就业系统</span>
-                  <span class="purpose" hidden data-en="Check career services and related events.">查看就业服务信息与相关安排。</span>
+                  <span class="purpose" hidden data-en="Review an internship, assemble a résumé and portfolio, and book a calendar appointment.">查看实习岗位，整理简历与作品集，预约面谈并同步到日历。</span>
                   <svg class="icon entry-arrow" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
               </div>
@@ -1753,31 +1559,59 @@
       </div>
     </section>
 
+    <section class="wrap chapter replay" id="replay" aria-labelledby="replay-title">
+      <div class="chapter-head">
+        <div>
+          <p class="chapter-tag"><span>04</span><span data-en="Model replay">模型轨迹</span></p>
+          <h2 id="replay-title" data-en="Model walkthroughs">模型是怎么做的？</h2>
+        </div>
+        <div class="chapter-summary replay-intro">
+          <strong data-en="Scholarship review · 14 models">奖学金材料复核 · 14 个模型</strong>
+          <p data-en="See how each model tackled the full case. Switch models or drag the timeline.">切换模型或拖动进度条，查看每一步的操作结果。</p>
+        </div>
+      </div>
+      <details class="rp-task">
+        <summary>
+          <svg class="icon" aria-hidden="true"><use href="#note"/></svg>
+          <span data-en="View the task">查看任务要求</span>
+          <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+        </summary>
+        <p data-en="Verify the five achievements in the student’s statement and three sports entries. Complete both worksheets. Book an in-person review around registration and the equipment handoff, register it in Drive, and update the calendar and group chat. Follow the confirmed email instructions and keep private files out of the package.">按最新通知和来信，核对个人总结里的五项成果和三项体育材料，填好两张工作表。避开选课和器材交接，预约原件面核，完成云盘登记、日历更新和群内报备。按确认邮件的要求发送送审包，保护个人隐私。</p>
+      </details>
+      <div id="replay-mount"></div>
+      <div class="replay-source">
+        <svg class="icon" aria-hidden="true"><use href="#info"/></svg>
+        <p data-en="This replay reconstructs recorded actions independently of your app session. Appointment times are anonymized, with the original slot order preserved. The clock shows elapsed time as playback advances by step. Green marks show submissions and sends, regardless of the evaluation result.">根据真实记录重建，独立于你的模拟操作。面核时间已改写，原时段依次对应 A、B、C。回放按步推进，时钟从首条记录算起。绿色刻度只标记提交与发送，不代表评测通过。</p>
+        <a class="case-jump" href="#case-results"><span data-en="View this model’s results">查看该模型成绩</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
     <section class="method wrap chapter" id="method" aria-labelledby="method-title">
       <div class="method-copy">
-        <p class="chapter-tag"><span>04</span><span data-en="Evaluation">评测方法</span></p>
-        <h2 id="method-title" data-en="What counts as done?">怎样才算办成？</h2>
+        <p class="chapter-tag"><span>05</span><span data-en="Evaluation">评测方法</span></p>
+        <h2 id="method-title" data-en="When is a task truly complete?">怎样才算真正完成一项任务？</h2>
         <ol class="stages">
           <li>
-            <h3 data-en="Set up a separate workspace">为每次运行准备独立环境</h3>
-            <p data-en="The agent gets the apps and permissions for that task and can consult instructions as needed.">智能体在独立的模拟环境里办事，只能使用本次任务开放的应用和操作，随时可以查阅说明。</p>
+            <h3 data-en="Set up an isolated evaluation environment">构建独立评测环境</h3>
+            <p data-en="Each evaluation runs in its own simulated environment. The agent can consult instructions and use the apps and actions the task permits.">每次评测均在独立的模拟环境中进行。智能体可查阅相关操作说明，并在任务允许的范围内访问应用、执行操作。</p>
           </li>
           <li>
-            <h3 data-en="Check what changed">比对办理前后的记录</h3>
-            <p data-en="We compare snapshots from the start and end of the task. Original files and action receipts can help confirm the changes.">用开始和结束时的快照找出变化，核对交付文件与应用记录。需要时，再查原件或操作回执。</p>
+            <h3 data-en="Compare the initial and final states">比对任务执行前后的状态</h3>
+            <p data-en="We compare snapshots of the environment before and after the task to verify changes to submitted files and app states. When needed, we check the original materials and action receipts.">通过比对任务执行前后的环境快照，核验交付文件与应用状态的变化，并在必要时追溯原始材料与操作回执。</p>
           </li>
           <li>
-            <h3 data-en="Verify every critical requirement">逐一核实关键条件</h3>
-            <p data-en="The result must meet the overall standard and every critical requirement. If evidence is missing, a decision may need to wait.">既要达到整体标准，也要满足每个关键条件。必要证据不足时，可以留待核验，不能直接通过。</p>
+            <h3 data-en="Check each rubric item">逐项核验评分标准</h3>
+            <p data-en="We use verifiable evidence to assess each requirement. A task is complete only if the rubric pass rate meets the required threshold and the agent passes every critical item.">依据可验证的证据，逐项判断任务要求是否满足。只有当评分项通过率达到规定阈值，且所有关键评分项均通过时，任务才被判定为完成。</p>
           </li>
         </ol>
-        <p class="key-point" data-en="A missed critical requirement cannot be offset by success elsewhere.">一项关键条件没满足，其他项做得再好也无法抵消。</p>
+        <p class="key-point" data-en="The task fails if any critical requirement is unmet.">任何一项关键要求未满足，任务均无法通过评测。</p>
+        <a class="case-jump" href="#case-results"><span data-en="See how each model performed on this task">查看各模型在该任务中的表现</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <div class="trace" id="comparison" role="region" aria-labelledby="trace-heading">
         <div class="trace-paper">
           <div class="trace-header">
             <h3 id="trace-heading" data-en="Before &amp; after">办理前后对照单</h3>
-            <span data-en="Simulated case">合成案例</span>
+            <span data-en="Anonymized case">匿名改编案例</span>
           </div>
           <div class="trace-subject">
             <h4 id="trace-title"></h4>
@@ -1794,20 +1628,58 @@
           <div class="trace-base">
             <strong id="trace-verdict"></strong>
             <p id="trace-reason"></p>
+            <div id="trace-tools"></div>
             <a href="#demo" class="retry"><span data-en="Back to the case">返回案例</span><svg class="icon" aria-hidden="true"><use href="#reset"/></svg></a>
           </div>
         </div>
       </div>
+
+      <section id="case-results" class="case-results" aria-labelledby="case-results-title">
+        <header class="case-heading">
+          <div>
+            <p class="case-subject" data-en="Scholarship review">奖学金材料复核</p>
+            <h3 id="case-results-title" data-en="Results for this task">本题评测结果</h3>
+          </div>
+          <div class="case-total">
+            <span data-en="Models that passed">整题通过</span>
+            <strong id="case-passed"></strong><span class="case-slash">/</span><b id="case-count"></b>
+            <span data-en="">个模型</span>
+          </div>
+        </header>
+        <p class="case-rule" data-en="This task has 20 rubric items, 14 of which are critical. To complete the task, a model must pass at least 17 items, including all 14 critical items.">本任务共设 20 个评分项，其中 14 项为关键评分项。模型须通过至少 17 项，且所有关键评分项均通过，方可判定为任务完成。</p>
+        <div class="case-guide">
+          <span data-en="Click “File” to see the marked errors and omissions. Expand a model’s row to view its submitted files, app records and the evidence for each score.">点击「终稿」查看标注的错误与遗漏，展开模型详情可查阅交付文件、应用记录及各项评分依据。</span>
+          <ul class="case-key">
+            <li data-status="P" data-en="Passed">通过</li>
+            <li data-status="F" data-en="Failed">未通过</li>
+          </ul>
+        </div>
+        <div class="case-paper">
+          <table class="case-table" aria-labelledby="case-results-title">
+            <thead>
+              <tr>
+                <th scope="col" class="case-name" data-en="Model">模型</th>
+                <th scope="col" class="case-score" aria-sort="descending" aria-label="评分项通过率，同分时关键项通过更多的在前" data-en-label="Rubric pass rate, ties broken by critical checks passed"><span data-en="Rubric pass rate">评分项通过率</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></th>
+                <th scope="col" class="case-core" data-en="Critical passed">关键项通过数</th>
+                <th scope="col" class="case-result" data-en="Task result">整题结果</th>
+                <th scope="col" class="case-watch" data-en="File &amp; replay">终稿与轨迹</th>
+              </tr>
+            </thead>
+            <tbody id="case-rows"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
     <section class="access chapter" id="access" aria-labelledby="access-title">
       <div class="wrap colophon">
         <div>
-          <p class="chapter-tag"><span>05</span><span data-en="About Stu-Bench">关于 Stu-Bench</span></p>
-          <h2 id="access-title" data-en="Private and closed source">闭源私有，数据不开放</h2>
+          <p class="chapter-tag"><span>06</span><span data-en="About Stu-Bench">关于 Stu-Bench</span></p>
+          <h2 id="access-title" data-en="Rooted in real tasks. Moving toward open data.">源于真实，走向开放。</h2>
           <div class="chapter-summary">
-            <p data-en="The leaderboard shows aggregate evaluation results. All interactive cases are fictional.">榜单展示各模型的汇总成绩，互动案例均为合成示例。</p>
-            <p data-en="Tasks, source materials, data, scoring rules and evaluation code remain private.">任务、原始材料、数据、评分规则和评测代码均不开放。</p>
+            <p><span data-en="For now, ">为维护评测的独立性与可靠性，并尊重真实场景中的个人隐私，</span><span class="access-clause"><span class="access-name">Stu-Bench</span><span data-en=" keeps the raw evaluation data private to safeguard the independence and reliability of the evaluation and respect the privacy of the people involved."> 暂不公开原始评测数据。</span></span></p>
+            <p><span data-en="We selected and anonymized one real case ">我们选取了一个真实案例，在经过匿名化处理后予以展示，</span><span class="access-clause"><span data-en="to show the complexity of everyday tasks and the challenges agents face.">以呈现现实任务的复杂性与智能体面临的挑战。</span></span></p>
+            <p><span data-en="We’re preparing an open dataset for the research community. We look forward to working with fellow researchers to explore what agents can do in the real world ">面向研究社区的开放数据集正在筹备中。我们期待与更多研究者携手，共同探索智能体在真实世界中的能力</span><span class="access-clause" data-en="and where their limits lie.">与边界。</span></p>
           </div>
         </div>
         <img class="archive" src="archive.webp" alt="奶蛙双手轻扶摊开的书，书放在上锁的档案箱上。" data-en-alt="Milk Frog rests both hands on an open book atop a locked archive box." width="1097" height="949" loading="lazy">
@@ -1877,38 +1749,69 @@
     <div class="pop-actions"></div>
   </dialog>
   <template id="campus-route">
-    <svg viewBox="0 0 440 176" class="route-sketch" fill="none" stroke="#191b18" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" aria-hidden="true">
-      <rect width="440" height="176" fill="#bcdfc6" stroke="none"/>
-      <path d="M157 83Q148 68 173 59T238 77T275 91Q310 85 309 60T287 16Q273 -5 244 -7H330V89L298 105H166Z" fill="#a2d5ba" stroke="none"/>
-      <path fill="#82c9d8" d="M271 -7Q283 2 284 24T304 49Q327 59 309 80C294 95 263 80 245 82S206 99 187 85Q172 74 201 72C248 74 235 47 239 23Q241 6 227 -7Z"/>
-      <path d="M247 18q6 4 12 0t12 0M251 26q6 4 11 0m3 34q6 4 12 0t12 0m-16 8q5 4 11 0" stroke="#315454" stroke-width="1.6"/>
-      <path stroke="#fdf4d9" stroke-width="17" d="M-10 119H450M118 -7V190M118 42H186M60 74H118M372 76V190M300 119V185"/>
-      <path stroke="#aba987" stroke-dasharray="4 6" d="M-10 119H450M118 -7V190M118 42H186M60 74H118M372 76V190M300 119V185"/>
-      <g fill="#e3974e" transform="translate(0 5)">
-        <rect x="12" y="47" width="45" height="49" rx="3"/><rect x="172" y="18" width="59" height="40" rx="3"/><path d="M334 21h75v54h-75z"/>
-        <rect x="182" y="146" width="68" height="36" rx="3"/><rect x="9" y="152" width="44" height="30" rx="3"/>
+    <svg viewBox="0 0 816 296" preserveAspectRatio="none" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <g id="plan-tree" stroke="#283a2f" stroke-width="1.8">
+          <ellipse cx="3" cy="8" rx="9" ry="3" fill="#9fc8a7" stroke="none"/>
+          <circle r="9" fill="#6ab484"/>
+          <path d="M0 11V-2m0 5-4-4"/>
+        </g>
+        <g id="plan-hall" stroke="#30392b" stroke-width="1.9">
+          <rect x="-24" y="-11" width="48" height="26" fill="#df9755" rx="3"/>
+          <rect x="-24" y="-15" width="48" height="26" fill="#ffcf59" rx="3"/>
+          <path d="M-16-8h32V4h-32z" fill="#ffe092"/>
+        </g>
+      </defs>
+      <rect width="816" height="296" fill="#c5e4c8"/>
+      <path fill="#b1d9b9" d="M0 0H159V97Q118 100 122 72T69 44H0ZM455 0H816V118H752Q689 80 686 53T637 0ZM181 296Q155 249 219 227L304 227L349 206Q403 243 348 296ZM449 295V195H647Q686 224 688 296Z"/>
+      <path fill="#9fd4da" stroke="#324c3c" stroke-width="2" d="M816 19Q784 7 782 33T748 84Q707 87 722 111T776 129Q796 120 816 153"/>
+      <path d="M753 102q6 6 12 0t12 0m-17 9q5 4 10 0M796 80q4 4 8 0" stroke="#426971" stroke-width="2"/>
+      <rect x="12" y="186" width="43" height="79" rx="21" fill="#efab88" stroke="#584733" stroke-width="1.8"/>
+      <rect x="17" y="191" width="33" height="69" rx="17" stroke="#fff6de" stroke-width="1.5"/>
+      <rect x="22" y="196" width="23" height="59" rx="12" fill="#83bf88" stroke="#584733" stroke-width="1.5"/>
+      <g stroke="#fff5d8" stroke-width="12">
+        <path d="M0 144H90 M160 0V296 M385 0V144 M0 52H84 M737 52H770 M412 52H578 M329 105V0 M385 144H686 L740 198H816 M683 144V33 M385 144V296 M411 237H736 L800 296 M252 237H87 M67 0V144 M251 52H411 M447 194H304"/>
       </g>
-      <g fill="#ffce58">
-        <rect x="12" y="47" width="45" height="49" rx="3"/><rect x="172" y="18" width="59" height="40" rx="3"/><path d="M334 21h75v54h-75z"/>
-        <rect x="182" y="146" width="68" height="36" rx="3"/><rect x="9" y="152" width="44" height="30" rx="3"/>
+      <path class="campus-roads" stroke="#fff6de" stroke-width="16"/>
+      <path class="campus-roads" stroke="#a1a989" stroke-dasharray="4 7" stroke-width="1.6"/>
+      <g>
+        <use href="#plan-hall" x="107" y="21"/><use href="#plan-hall" x="50" y="21"/>
+        <use href="#plan-hall" x="109" y="115"/><use href="#plan-hall" x="90" y="211"/>
+        <use href="#plan-hall" x="232" y="21"/><use href="#plan-hall" x="286" y="21"/>
+        <use href="#plan-hall" x="185" y="125"/><use href="#plan-hall" x="253" y="215"/>
+        <use href="#plan-hall" x="462" y="22"/><use href="#plan-hall" x="534" y="24"/>
+        <use href="#plan-hall" x="638" y="22"/><use href="#plan-hall" x="731" y="22"/>
+        <use href="#plan-hall" x="599" y="124"/><use href="#plan-hall" x="652" y="124"/>
+        <use href="#plan-hall" x="463" y="215"/><use href="#plan-hall" x="609" y="216"/>
+        <use href="#plan-hall" x="758" y="217"/>
+        <path fill="#e99b57" d="M339 122h58v15h-58z" stroke="#30392b" stroke-width="1.8"/>
+        <path fill="#ffcd57" d="M339 116h58v17h-58z" stroke="#30392b" stroke-width="1.8"/>
+        <path d="M345 123h45" stroke="#30392b" stroke-width="1.8"/>
+        <path transform="translate(34 0)" fill="#ffcf59" d="M187 113h7v21h-7zm38 0h7v21h-7zM183 113v-5h53v5z" stroke="#263c2c" stroke-width="1.8"/>
+        <g fill="#f5c354" stroke="#30392b" stroke-width="1.7">
+          <rect x="25" y="109" width="47" height="24" rx="6"/>
+          <path d="M31 114h9v8h-9zm12 0h9v8h-9zm12 0h11v8h-11z" fill="#fffcf1"/>
+          <circle cx="36" cy="134" r="4" fill="#555049"/><circle cx="62" cy="134" r="4" fill="#555049"/>
+        </g>
       </g>
-      <path d="M20 57h28v28H20zM181 27h41v22h-41zM344 31h55v35h-55zM192 156h48v23M18 162h24" stroke-width="1.6"/>
-      <path d="M348 16h48M348 11h48m-36 73h24M359 88h26" stroke-width="1.5"/>
-      <g fill="#5ca578">
-        <circle cx="32" cy="18" r="10"/><circle cx="50" cy="26" r="8"/><circle cx="84" cy="37" r="11"/>
-        <circle cx="144" cy="81" r="9"/><circle cx="151" cy="92" r="7"/><circle cx="149" cy="153" r="11"/>
-        <circle cx="78" cy="155" r="10"/><circle cx="273" cy="159" r="9"/><circle cx="321" cy="140" r="7"/>
-        <circle cx="345" cy="152" r="11"/><circle cx="422" cy="95" r="8"/><circle cx="404" cy="152" r="10"/>
+      <g>
+        <use href="#plan-tree" x="17" y="72"/><use href="#plan-tree" x="36" y="86"/>
+        <use href="#plan-tree" x="131" y="93"/><use href="#plan-tree" x="185" y="27"/>
+        <use href="#plan-tree" x="197" y="40"/><use href="#plan-tree" x="307" y="83"/>
+        <use href="#plan-tree" x="355" y="41"/><use href="#plan-tree" x="366" y="54"/>
+        <use href="#plan-tree" x="468" y="92"/><use href="#plan-tree" x="482" y="77"/>
+        <use href="#plan-tree" x="523" y="128"/><use href="#plan-tree" x="545" y="118"/>
+        <use href="#plan-tree" x="646" y="75"/><use href="#plan-tree" x="698" y="92"/>
+        <use href="#plan-tree" x="802" y="170"/><use href="#plan-tree" x="783" y="175"/>
+        <use href="#plan-tree" x="188" y="228"/><use href="#plan-tree" x="182" y="263"/>
+        <use href="#plan-tree" x="291" y="165"/><use href="#plan-tree" x="306" y="174"/>
+        <use href="#plan-tree" x="350" y="231"/><use href="#plan-tree" x="334" y="216"/>
+        <use href="#plan-tree" x="513" y="215"/><use href="#plan-tree" x="651" y="247"/>
+        <use href="#plan-tree" x="664" y="259"/><use href="#plan-tree" x="770" y="270"/>
+        <use href="#plan-tree" x="209" y="284"/><use href="#plan-tree" x="509" y="279"/>
       </g>
-      <g stroke-width="1.6"><path d="M32 15v15m0-10-4-4m56 17v17m60 29v13m5 58v16m-71-14v15m195-11v14m72-22v17m59-16v15"/></g>
-      <path class="walk-ink" stroke-width="8"/>
-      <path class="walk-line" stroke="#ff5833" stroke-width="4.5"/>
-      <circle cx="118" cy="119" r="9" fill="#fffcef" stroke-width="2.5"/>
-      <circle cx="118" cy="119" r="4" fill="#191b18" stroke="none"/>
-      <g class="walk-end">
-        <path d="M0 0C-4-5-14-16-14-24A14 14 0 0 1 14-24C14-16 4-5 0 0Z" fill="#e43b1e" stroke-width="2.5"/>
-        <circle cx="0" cy="-24" r="5" fill="#fffcef" stroke-width="2"/>
-      </g>
+      <path class="route-ink" stroke="#222a26" stroke-width="11"/>
+      <path class="route-line" stroke-width="6"/>
     </svg>
   </template>
 </body>
