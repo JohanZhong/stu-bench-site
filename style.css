@@ -3384,10 +3384,8 @@ body:has(#studio-pop[open]) { overflow:hidden; }
 .rp-hover { position:absolute; z-index:2; bottom:100%; width:max-content; max-width:min(300px,68vw); transform:translateX(-50%); overflow-wrap:anywhere; border-radius:6px; background:#282922; padding:7px 10px; font:600 13px/1.45 var(--sans); color:white; pointer-events:none; box-shadow:0 3px 10px #180e0022; }
 .rp-elapsed { min-width:7ch; margin:0 8px 0 12px; font:600 13px/1.5 var(--sans); font-variant-numeric:tabular-nums; color:#eff2e9; text-align:center; }
 #replay-speed { background:#383a32; border:1px solid #92947d; color:#fff; width:70px; min-height:34px; padding:4px 5px; font:650 14px/1.4 var(--sans); }
-.rp-coverage,.replay-source { color:#524e41; font-size:14px; line-height:1.62; }
-.rp-coverage { padding:23px 0 0; }
-.replay-source { margin-top:4px; gap:7px; align-items:flex-start; }
-.replay-source .icon { margin-top:.18em; flex:none; }
+.replay-source { margin-top:23px; gap:7px; color:#524e41; font-size:14px; line-height:1.62; }
+.replay-source .icon { flex:none; }
 .rp-theater { background:none; width:min(96vw,1780px); max-width:none; height:94vh; height:94dvh; max-height:none; margin:auto; padding:7px; border:0; overflow:visible; }
 .rp-theater::backdrop { background:rgb(17 19 15 / .74); }
 .rp-theater .rp-player { height:100%; }
@@ -3429,7 +3427,7 @@ body:has(.rp-theater[open]) { overflow:hidden; }
   .rp-now-copy strong { font-size:14px; }
   .rp-now-detail { font-size:12.5px; }
   .rp-now-app { padding:6px 8px; gap:5px; max-width:94px; font-size:12px; }
-  .rp-coverage,.replay-source { font-size:13px; }
+  .replay-source { font-size:13px; }
 }
 @media (max-width:650px) {
   .rp-controls-top { display:grid; grid-template-columns:1fr auto; gap:7px 8px; padding:8px 10px 6px; }
@@ -3444,7 +3442,7 @@ body:has(.rp-theater[open]) { overflow:hidden; }
   .rp-transport { column-gap:3px; padding-inline:6px; }
   #replay-speed { width:63px; font-size:13px; }
   .rp-transport .rp-key { min-height:36px; width:36px; }
-  .rp-coverage { padding-top:18px; }
+  .replay-source { margin-top:18px; }
   .rp-model-logo { width:24px; height:24px; }
 }
 @media (max-width:400px) {
@@ -4416,7 +4414,6 @@ body:has(.rp-picker[open]) { overflow:hidden; }
 }
 @media(max-width:840px) {
   .replay-source { flex-wrap:wrap; }
-  .replay-source p { flex:1 1 calc(100% - 30px); }
   .case-jump { min-height:34px; padding:0; }
   .case-results { margin-top:8px; }
   .case-heading { gap:.65em; flex-wrap:wrap; }

@@ -5139,9 +5139,8 @@ function initReplay(){
   mobileList.setAttribute("aria-controls","replay-log");
   mobileList.setAttribute("aria-expanded","false");
   const playerBar=div("rp-transport",origin,previous,play,next,progress,bar,clockText,rateSelect,mobileList);
-  const coverage=div("rp-coverage");
   shell.append(identity,layout,playerBar,picker.panel);
-  mount.append(shell,coverage);
+  mount.append(shell);
 
   function allowed(s){return !skip||!["help","aux"].includes(s.kind);}
   function toggleOverview(open,restore=true){
@@ -5179,23 +5178,11 @@ function initReplay(){
   function setModel(){
     picker.sync(run);
     const steps=run.steps,usedApps=replayUsedApps(run);
-    const touched=steps.filter(s=>s.kind==="app").length;
     const tally=replayTally(steps.length,usedApps.size);
     stats.replaceChildren(span(tally),glyph("down"));
     nameControl(stats,[tally+"，查看应用记录",tally+", see app activity"]);
     nameControl(closeOverview,["关闭应用记录","Close activity"]);
     describeApps(usedApps);
-    const local=steps.filter(s=>s.kind==="file").length;
-    const counts=[
-      [touched,"次应用调用","app calls"],[local,"次本地文件操作","file actions"],
-      [steps.filter(s=>s.kind==="help").length,"次查阅说明","guide views"],
-      [steps.filter(s=>s.kind==="aux").length,"步辅助操作","auxiliary steps","auxiliary step"],
-      [steps.filter(s=>s.kind==="attempt").length,"次调用尝试","call attempts","call attempt"]
-    ];
-    const parts=counts.filter(([count])=>count).map(([count,zh,en,one])=>
-      count+" "+t(zh,count===1&&one?one:en));
-    coverage.textContent=t("共记录 "+steps.length+" 步，包括 "+parts.join("、")+"。",steps.length+" steps in total, including "+parts.join(", ")+". ")+
-      t("脚本按主要操作归类。检索内容经匿名改写，保留原结果数。","Scripts are grouped by action. Text and queries are anonymized. Result counts reflect the recorded run.");
   }
   function itemDetails(s){
     const target=replayTarget(s);
