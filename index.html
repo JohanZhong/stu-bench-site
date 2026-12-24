@@ -13,29 +13,25 @@
     #ride[hidden] { display: none; }
     #ride {
       position: fixed;
-      z-index: 14;
+      /* Keep the page grain behind the rider while the cover paints. */
+      z-index: 17;
       inset: 0;
       overflow: hidden;
       display: grid;
       place-items: center;
       color: #191b18;
       font: 600 16px/1.4 Arial, "PingFang SC", system-ui, sans-serif;
-      background: #fff5df;
       isolation: isolate;
       touch-action: none;
       overscroll-behavior: contain;
     }
     #ride, #ride * { box-sizing: border-box; }
     #ride svg { display: block; }
-    #ride::after {
-      content: "";
+    #ride-paper {
       position: absolute;
+      z-index: -1;
       inset: 0;
-      pointer-events: none;
-      opacity: .105;
-      background-image: radial-gradient(#a78858 0.55px, transparent .8px);
-      background-size: 4px 4px;
-      mix-blend-mode: multiply;
+      background: #fff5df radial-gradient(rgba(167, 136, 88, .12) .55px, transparent .8px) 0 0 / 4px 4px;
     }
     #ride .ride-panel {
       width: min(94vw, 101vh, 950px);
@@ -57,8 +53,8 @@
       aspect-ratio: 1000/360;
       margin-block: min(4vh, 38px) min(3vh, 26px);
     }
-    #ride .ride-campus { width: 100%; height: 100%; }
-    #ride-bike { position: absolute; width: 38%; left: 31%; bottom: 13.1%; overflow: visible; }
+    #ride .ride-campus { width: 100%; height: 100%; transform-origin: 50% 85.556%; }
+    #ride-bike { position: absolute; width: 38%; left: 31%; bottom: 14.15%; transform-origin: 50% 99.636%; overflow: visible; }
     #ride-status { width: min(345px, 64vw, 51vh); }
     #ride .ride-caption {
       display: flex;
@@ -99,14 +95,12 @@
     /* Let deep links settle before the chapter heading is revealed. */
     html.ride-wait { overscroll-behavior: none; scroll-behavior: auto; }
     html:has(#ride.ride-enter) { scroll-behavior: auto; }
-    html.ride-wait body::after { display: none; }
     #ride.ride-enter { pointer-events: none; }
     #ride.ride-enter #ride-skip { display: none; }
-    #ride.ride-enter::after { display: none; }
     @media (max-width: 660px) and (orientation: portrait) {
       #ride .ride-panel { width: min(100vw, 84vh); }
       #ride .ride-stage { width: 120%; margin-block: min(21vw, 15vh, 128px) min(5vh, 56px); }
-      #ride-bike { width: 48%; left: 26%; bottom: 12.8%; }
+      #ride-bike { width: 48%; left: 26%; bottom: 14.1%; }
       #ride-grove { transform: translateX(-54px); }
       #ride-signals { transform: translate(-45px, -12px); }
       #ride-flock { transform: translate(-36px, -22px); }
@@ -133,7 +127,7 @@
       #ride-skip { right: 6px; bottom: 0; }
     }
     @media (prefers-reduced-motion: no-preference) {
-      #ride-fill { transition: transform .28s ease-out; }
+      #ride-fill { transition: transform .15s ease-out; }
       #ride .ride-dots i { animation: ride-dot 1.14s ease-in-out infinite; }
       #ride .ride-dots i:nth-child(2) { animation-delay: .12s; }
       #ride .ride-dots i:nth-child(3) { animation-delay: .24s; }
@@ -151,6 +145,7 @@
 </head>
 <body>
   <div id="ride" hidden>
+    <div id="ride-paper" aria-hidden="true"></div>
     <div class="ride-panel">
       <div class="ride-name" aria-hidden="true">Stu-Bench<svg viewBox="0 0 70 52" fill="none" stroke="#e43b1e" stroke-width="7" stroke-linecap="round">
         <path d="M9 29L15 6M25 38L46 14M36 49L61 42"/>
@@ -187,7 +182,7 @@
               <path d="M0 281H64M79 281H91M179 291H213M254 284H303M365 290H407M449 281H479" stroke-width="2.5"/>
               <path d="M56 327L85 327M101 327H126M286 323H361M412 334H427M37 345H47" stroke-width="3"/>
             </g>
-            <path id="ride-streaks" d="M0 0H37M47 0H126M46 19H94M108 19H139M76 39H121" stroke="#df4227" stroke-width="5"/>
+            <path id="ride-streaks" d="M16 0H37M47 0H126M46 19H94M108 19H139M76 39H121" stroke="#df4227" stroke-width="5"/>
           </defs>
           <g id="ride-sky">
             <g transform="translate(130 40) scale(1.16)"><use href="#ride-cloud"/></g>
@@ -199,18 +194,20 @@
             <path d="M60 260Q53 236 80 231C81 189 133 190 145 212C179 179 225 209 238 234Q266 225 273 255C300 219 324 247 330 239Q345 191 430 213H650Q683 182 758 219C785 206 852 228 884 238Q934 215 935 261Z" stroke="none" fill="#e6e9bd"/>
             <path d="M68 263L941 263" stroke-width="3.4"/>
             <g id="ride-grove">
-              <use href="#ride-poplar" transform="translate(138 262) scale(.67)"/>
-              <use href="#ride-poplar" transform="translate(193 262) scale(1.08)"/>
-              <use href="#ride-poplar" transform="translate(238 262) scale(.74)"/>
-              <use href="#ride-shrub" x="86" y="262"/>
-              <use href="#ride-shrub" transform="translate(215 262) scale(.8)"/>
-              <use href="#ride-shrub" transform="translate(310 262) scale(.52)"/>
-              <g transform="translate(292 259)">
-                <path d="M0 0V-70" stroke-width="9"/><path d="M0 0V-70" stroke="#d88d58" stroke-width="4"/>
-                <path d="M-29-65H25L41-50L25-35H-29Z" fill="#ffcf42"/>
-                <path d="M-14-50H21M12-58L21-50L12-42" stroke-width="4"/>
+              <g id="ride-trees">
+                <use href="#ride-poplar" transform="translate(138 262) scale(.67)"/>
+                <use href="#ride-poplar" transform="translate(193 262) scale(1.08)"/>
+                <use href="#ride-poplar" transform="translate(238 262) scale(.74)"/>
+                <use href="#ride-shrub" x="86" y="262"/>
+                <use href="#ride-shrub" transform="translate(215 262) scale(.8)"/>
+                <use href="#ride-shrub" transform="translate(310 262) scale(.52)"/>
+                <g transform="translate(264 259)">
+                  <path d="M0 0V-70" stroke-width="9"/><path d="M0 0V-70" stroke="#d88d58" stroke-width="4"/>
+                  <path d="M-29-65H25L41-50L25-35H-29Z" fill="#ffcf42"/>
+                  <path d="M-14-50H21M12-58L21-50L12-42" stroke-width="4"/>
+                </g>
+                <use href="#ride-tuft" x="271" y="262"/>
               </g>
-              <use href="#ride-tuft" x="271" y="262"/>
             </g>
             <g transform="translate(688 192)">
               <use href="#ride-block"/>
@@ -236,12 +233,12 @@
           <g id="ride-road">
             <use href="#ride-lane"/><use href="#ride-lane" x="500"/><use href="#ride-lane" x="1000"/>
           </g>
-          <g id="ride-signals"><g transform="translate(222 137)"><use id="ride-wind" href="#ride-streaks"/></g></g>
+          <g id="ride-signals"><g id="ride-air" transform="translate(222 137)"><use id="ride-wind" href="#ride-streaks"/></g></g>
         </svg>
         <svg id="ride-bike" aria-hidden="true" viewBox="0 0 1430 1100" fill="none" stroke="#402619" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
           <defs>
             <linearGradient id="ride-honey" x2=".2" y2="1">
-              <stop stop-color="#ffda58"/><stop offset=".48" stop-color="#ffbc1b"/><stop offset="1" stop-color="#f9a312"/>
+              <stop stop-color="#ffcb3e"/><stop offset=".48" stop-color="#ffb91d"/><stop offset="1" stop-color="#f9a312"/>
             </linearGradient>
             <radialGradient id="ride-cream" cx=".6" cy=".26" r=".73">
               <stop stop-color="#fff2da"/><stop offset=".7" stop-color="#ffe4c1"/><stop offset="1" stop-color="#f7ca96"/>
@@ -250,10 +247,10 @@
               <stop stop-color="#ffca37"/><stop offset=".73" stop-color="#ffb525"/><stop offset="1" stop-color="#b1772d"/>
             </linearGradient>
             <linearGradient id="ride-toe" x1="0" x2="0" y1=".12" y2="1">
-              <stop stop-color="#ffb720"/><stop offset=".68" stop-color="#ffba25"/><stop offset="1" stop-color="#a26324"/>
+              <stop stop-color="#f9ae1a"/><stop offset=".68" stop-color="#ffba25"/><stop offset="1" stop-color="#a26324"/>
             </linearGradient>
             <linearGradient id="ride-far-toe" x1="0" x2=".2" y1="0" y2="1">
-              <stop stop-color="#d77713"/><stop offset=".52" stop-color="#ffb923"/><stop offset="1" stop-color="#965421"/>
+              <stop stop-color="#d77713"/><stop offset=".58" stop-color="#ffb41b"/><stop offset="1" stop-color="#ab6320"/>
             </linearGradient>
             <linearGradient id="ride-poppy" x1="0" y1="0" x2=".5" y2="1">
               <stop stop-color="#ff804e"/><stop offset=".62" stop-color="#f8492d"/><stop offset="1" stop-color="#bf3219"/>
@@ -265,16 +262,17 @@
               <stop stop-color="#ffe6c3"/><stop offset=".55" stop-color="#fff2dc"/><stop offset="1" stop-color="#c9976d"/>
             </linearGradient>
             <radialGradient id="ride-iris" cx=".4" cy=".3" r=".88">
-              <stop stop-color="#b7c953"/><stop offset="1" stop-color="#72842b"/>
+              <stop stop-color="#b5bd41"/><stop offset="1" stop-color="#71812c"/>
             </radialGradient>
             <g id="ride-spokes">
-              <path d="M0-153V153M-153 0H153M-108-108L108 108M108-108L-108 108" stroke-width="7"/>
+              <path d="M0-153V153M-153 0H153M-108-108L108 108M108-108L-108 108" stroke-width="6"/>
             </g>
             <g id="ride-wheel">
               <circle r="198" fill="#694635"/>
               <circle r="175" fill="#ffe2bb"/>
               <circle r="148" fill="#fff1dc"/>
-              <use href="#ride-spokes"/><use href="#ride-spokes" transform="rotate(22.5)"/>
+              <use href="#ride-spokes"/>
+              <use id="ride-fine-spokes" href="#ride-spokes" transform="rotate(22.5)"/>
               <circle r="186" stroke="#8e6248" stroke-width="7" stroke-dasharray="46 121 144 240 26 51 82 459"/>
               <circle r="160" stroke="#fff6d5" stroke-dasharray="115 138 38 260 66 440"/>
             </g>
@@ -285,86 +283,101 @@
               <rect x="-62" y="-15" width="124" height="31" rx="9" fill="#d94a2d"/>
               <path stroke="#ff9963" stroke-width="5" d="M-49-6H47"/>
             </g>
+            <path id="ride-lid" d="M-33 0C-33-19-18-35 0-35S33-19 33 0C33 19 18 35 0 35S-33 19-33 0Z"/>
+            <clipPath id="ride-aperture"><use href="#ride-lid"/></clipPath>
             <g id="ride-eye">
-              <ellipse rx="33" ry="35" fill="url(#ride-iris)" stroke-width="5"/>
-              <ellipse cx="1" cy="2" rx="19" ry="20" fill="#1b1408" stroke="none"/>
+              <g clip-path="url(#ride-aperture)" stroke="none">
+                <circle r="36" fill="url(#ride-iris)"/>
+                <ellipse cx="2" cy="2" rx="19" ry="20" fill="#1b1408"/>
+              </g>
+              <use href="#ride-lid" stroke-width="3.5"/>
             </g>
             <path id="ride-frame" d="M338 892L520 736 476 652M516 740L590 885M734 913C893 920 819 718 960 643L1041 637M924 531L1093 894M147 814C212 638 460 629 515 852M890 906C897 736 1051 624 1208 718"/>
             <path id="ride-bar" d="M799 516Q881 477 912 539C942 594 1029 510 946 476"/>
           </defs>
-          <ellipse cx="716" cy="1083" rx="565" ry="11" fill="#613b2a" opacity=".64" stroke="none"/>
-          <g transform="translate(330 894)"><use href="#ride-wheel" class="ride-spin"/></g>
-          <g transform="translate(1093 894)"><use href="#ride-wheel" class="ride-spin"/></g>
-          <g id="ride-rear">
-            <g stroke-width="28"><path id="ride-rod-back" d="M698 905L786 821"/></g>
-            <use href="#ride-rod-back" stroke="#e6be92" stroke-width="15"/>
-            <use id="ride-pedal-back" href="#ride-pedal-shape" transform="translate(786 821)"/>
-            <path id="ride-leg-back" fill="url(#ride-far-toe)"/>
-            <path id="ride-toes-back" stroke-width="5"/>
-          </g>
-          <use href="#ride-frame" stroke-width="39"/>
-          <use href="#ride-frame" stroke="#858550" stroke-width="24"/>
-          <use href="#ride-frame" stroke="#d3c79b" stroke-width="5" transform="translate(-4 -4)"/>
-          <path d="M395 854C450 846 645 839 704 845C783 854 782 975 702 975Q582 976 391 952C331 942 331 866 395 854Z" fill="url(#ride-sage)"/>
-          <path d="M365 886Q372 861 427 861Q553 853 700 856M388 912H680" stroke="#ffe2b3" stroke-width="7"/>
-          <use href="#ride-hub" x="1093" y="894"/><use href="#ride-hub" x="330" y="894"/>
-          <path d="M470 669Q521 658 664 674L652 712Q532 746 487 714Z" fill="#823c24"/>
-          <path d="M960 647L980 692" stroke-width="59"/><path d="M960 646L980 693" stroke="#717744" stroke-width="43"/>
-          <path d="M940 628L972 616M969 694L1001 681" stroke-width="26"/>
-          <path d="M940 628L972 616M969 694L1001 681" stroke="#ffe0b6" stroke-width="13"/>
-          <path d="M1084 470L1098 420Q1103 406 1125 410L1231 425Q1251 429 1247 449L1206 616L1085 640Z" fill="#ffbe39"/>
-          <path d="M1109 424L1230 440L1196 606M1230 440L1240 435" stroke-width="17" stroke="#fff0cc"/>
-          <path d="M1110 430L1223 445L1185 631M1231 440L1240 433" stroke-width="5"/>
-          <path d="M1007 585L1037 466Q1040 445 1064 449L1176 468Q1193 471 1189 485L1156 632L1025 648Z" fill="url(#ride-poppy)"/>
-          <path d="M1053 462L1172 482L1138 639M1172 482L1182 478" stroke-width="17" stroke="#fff3d2"/>
-          <path d="M1053 469L1166 488L1130 637M1172 483L1182 475" stroke-width="5"/>
-          <path d="M998 552L1016 632Q1024 676 1055 676L1161 673Q1191 672 1196 653L1231 542Z" fill="#e5582b"/>
-          <g stroke-width="20">
-            <path id="ride-basket" d="M1006 596Q1118 606 1215 585M1019 632Q1109 645 1202 624M1036 566L1052 666M1084 567L1087 666M1132 563L1124 666M1179 559L1163 664M996 550L1025 651Q1032 672 1053 672L1156 669Q1185 668 1191 652L1230 539M1014 537Q962 552 1014 559Q1121 564 1206 548Q1253 538 1230 530"/>
-            <use href="#ride-basket" stroke-width="8" stroke="#ffe0b9"/>
-          </g>
-          <g id="ride-rider">
-            <path d="M757 296C805 366 889 382 953 405C1000 423 1014 489 960 488Q931 510 898 467Q838 468 766 431" fill="url(#ride-sleeve)"/>
-            <path d="M965 478Q954 450 936 451Q916 451 916 483M975 474Q984 452 957 435" stroke-width="6"/>
-            <g id="ride-pack">
-              <path d="M353 295Q391 216 472 240L502 251L476 287Q414 250 393 310L374 327Z" fill="url(#ride-poppy)"/>
-              <path d="M220 482C182 473 222 420 268 408L354 290Q442 262 485 315L420 592Q341 654 240 594Q191 568 220 482" fill="#ad311c"/>
-              <path d="M200 518Q218 415 269 382L422 394L352 560Q334 598 239 575Q182 564 200 518Z" fill="url(#ride-poppy)"/>
-              <path d="M258 344Q322 243 448 298L370 418Q358 443 277 425Q212 415 258 344Z" fill="url(#ride-poppy)"/>
-              <path d="M260 351Q310 269 402 289M211 520L225 474" stroke="#ffb06c" stroke-width="6"/>
-              <g transform="rotate(14 279 491)">
-                <rect x="263" y="405" width="34" height="150" rx="6" fill="#ed4930"/>
-                <rect x="255" y="457" width="52" height="42" rx="8" fill="#fff0cc"/>
-                <path stroke-width="5" fill="#eb5630" d="M268 467H294V488H268Z"/>
+          <g id="ride-tracker">
+            <ellipse cx="716" cy="1083" rx="565" ry="11" fill="#613b2a" opacity=".84" stroke="none"/>
+            <g transform="translate(330 894)"><use href="#ride-wheel" class="ride-spin"/></g>
+            <g transform="translate(1093 894)"><use href="#ride-wheel" class="ride-spin"/></g>
+            <g id="ride-rear">
+              <g stroke-width="28"><path id="ride-rod-back" d="M698 905L786 821"/></g>
+              <use href="#ride-rod-back" stroke="#e6be92" stroke-width="15"/>
+              <use id="ride-pedal-back" href="#ride-pedal-shape" transform="translate(786 821)"/>
+              <path id="ride-leg-back" fill="url(#ride-far-toe)"/>
+              <path id="ride-toes-back" d="M5-50Q31-42 28-18 M-10-42Q9-36 7-18" stroke-width="5"/>
+            </g>
+            <use href="#ride-frame" stroke-width="39"/>
+            <use href="#ride-frame" stroke="#858550" stroke-width="24"/>
+            <use href="#ride-frame" stroke="#d3c79b" stroke-width="5" transform="translate(-4 -4)"/>
+            <path d="M395 854C450 846 645 839 704 845C783 854 782 975 702 975Q582 976 391 952C331 942 331 866 395 854Z" fill="url(#ride-sage)"/>
+            <path d="M365 886Q372 861 427 861Q553 853 700 856M388 912H680" stroke="#ffe2b3" stroke-width="7"/>
+            <use href="#ride-hub" x="1093" y="894"/><use href="#ride-hub" x="330" y="894"/>
+            <path d="M470 669Q521 658 664 674L652 712Q532 746 487 714Z" fill="#823c24"/>
+            <path d="M960 647L980 692" stroke-width="59"/><path d="M960 646L980 693" stroke="#717744" stroke-width="43"/>
+            <path d="M940 628L972 616M969 694L1001 681" stroke-width="26"/>
+            <path d="M940 628L972 616M969 694L1001 681" stroke="#ffe0b6" stroke-width="13"/>
+            <g id="ride-far-book">
+              <path d="M1084 470L1098 420Q1103 406 1125 410L1231 425Q1251 429 1247 449L1206 616L1085 640Z" fill="#ffbe39"/>
+              <path d="M1109 424L1230 440L1196 606M1230 440L1240 435" stroke-width="17" stroke="#fff0cc"/>
+              <path d="M1110 430L1223 445L1185 631M1231 440L1240 433" stroke-width="5"/>
+            </g>
+            <g id="ride-book">
+              <path d="M1007 585L1037 466Q1040 445 1064 449L1176 468Q1193 471 1189 485L1156 632L1025 648Z" fill="url(#ride-poppy)"/>
+              <path d="M1053 462L1172 482L1138 639M1172 482L1182 478" stroke-width="17" stroke="#fff3d2"/>
+              <path d="M1053 469L1166 488L1130 637M1172 483L1182 475" stroke-width="5"/>
+            </g>
+            <path d="M998 552L1016 632Q1024 676 1055 676L1161 673Q1191 672 1196 653L1231 542Z" fill="#e5582b"/>
+            <g stroke-width="20">
+              <path id="ride-basket" d="M1006 596Q1118 606 1215 585M1019 632Q1109 645 1202 624M1036 566L1052 666M1084 567L1087 666M1132 563L1124 666M1179 559L1163 664M996 550L1025 651Q1032 672 1053 672L1156 669Q1185 668 1191 652L1230 539M1014 537Q962 552 1014 559Q1121 564 1206 548Q1253 538 1230 530"/>
+              <use href="#ride-basket" stroke-width="8" stroke="#ffe0b9"/>
+            </g>
+            <g id="ride-far-arm">
+              <path d="M757 296C805 366 889 382 953 405C1000 423 1014 489 960 488Q931 510 898 467Q838 468 766 431" fill="url(#ride-sleeve)"/>
+              <path d="M965 478Q954 450 936 451Q916 451 916 483M975 474Q984 452 957 435" stroke-width="6"/>
+            </g>
+            <g id="ride-rider">
+              <g id="ride-pack">
+                <path d="M353 295Q391 216 472 240L502 251L476 287Q414 250 393 310L374 327Z" fill="url(#ride-poppy)"/>
+                <path d="M220 482C182 473 222 420 268 408L354 290Q442 262 485 315L420 592Q341 654 240 594Q191 568 220 482" fill="#ad311c"/>
+                <path d="M200 518Q218 415 269 382L422 394L352 560Q334 598 239 575Q182 564 200 518Z" fill="url(#ride-poppy)"/>
+                <path d="M258 344Q322 243 448 298L370 418Q358 443 277 425Q212 415 258 344Z" fill="url(#ride-poppy)"/>
+                <path d="M260 351Q310 269 402 289M211 520L225 474" stroke="#ffb06c" stroke-width="6"/>
+                <g transform="rotate(14 279 491)">
+                  <rect x="263" y="405" width="34" height="150" rx="6" fill="#ed4930"/>
+                  <rect x="255" y="457" width="52" height="42" rx="8" fill="#fff0cc"/>
+                  <path stroke-width="5" fill="#eb5630" d="M268 467H294V488H268Z"/>
+                </g>
+              </g>
+              <path d="M374 599C327 442 417 323 482 239C529 179 502 43 633 25C741 9 821 100 788 238C757 358 843 374 830 519C827 619 732 708 603 713Q419 704 374 599Z" fill="url(#ride-honey)"/>
+              <path d="M496 544C499 426 617 363 709 324C777 297 803 353 823 454C859 619 711 695 601 708C554 667 481 632 496 544Z" stroke="none" fill="url(#ride-cream)"/>
+              <path d="M506 206C536 154 523 56 638 33Q712 23 753 76" stroke="#ffd555" stroke-width="7"/>
+              <g id="ride-face">
+                <use href="#ride-eye" x="604" y="135"/>
+                <use href="#ride-eye" transform="translate(752 134) scale(.9 .96)"/>
+              </g>
+              <path d="M639 191Q688 211 733 191" stroke="#301705" stroke-width="6"/>
+              <path d="M351 561Q421 491 541 432M350 566Q377 383 464 302Q596 197 629 364" stroke-width="44"/>
+              <path d="M351 561Q421 491 541 432M350 566Q377 383 464 302Q596 197 629 364" stroke="url(#ride-poppy)" stroke-width="30"/>
+              <g transform="rotate(27 399 385)">
+                <rect x="376" y="364" width="48" height="42" rx="7" fill="#ffebbd"/>
+                <path fill="#e04c2f" stroke-width="5" d="M388 374H412V396H388Z"/>
               </g>
             </g>
-            <path d="M374 599C327 442 417 323 482 239C529 179 502 43 633 25C741 9 821 100 788 238C757 358 843 374 830 519C827 619 732 708 603 713Q419 704 374 599Z" fill="url(#ride-honey)"/>
-            <path d="M496 544C499 426 617 363 709 324C777 297 803 353 823 454C859 619 711 695 601 708C554 667 481 632 496 544Z" stroke="none" fill="url(#ride-cream)"/>
-            <path d="M506 206C536 154 523 56 638 33Q712 23 753 76" stroke="#ffe780" stroke-width="8"/>
-            <g id="ride-face">
-              <use href="#ride-eye" x="604" y="135"/>
-              <use href="#ride-eye" transform="translate(752 134) scale(.9 .96)"/>
+            <use href="#ride-bar" stroke-width="36"/>
+            <use href="#ride-bar" stroke="#ffe4be" stroke-width="21"/>
+            <use href="#ride-bar" stroke="#fff5de" stroke-width="7" transform="translate(0 -4)"/>
+            <g id="ride-arm">
+              <path d="M505 424Q560 526 745 520Q822 537 832 506C837 451 715 481 627 349Q545 221 473 362" stroke="none" fill="#ffc030"/>
+              <path d="M496 401C525 487 640 535 728 525Q708 557 759 544Q775 553 794 539Q813 546 824 529C849 533 855 479 801 460C700 429 662 392 630 350" fill="url(#ride-sleeve)"/>
+              <path d="M729 525Q751 493 772 537M782 500Q802 517 791 540M808 491Q827 509 817 534M826 486Q841 504 833 522" stroke-width="6"/>
             </g>
-            <path d="M639 191Q688 211 733 191" stroke="#301705" stroke-width="6"/>
-            <path d="M351 561Q421 491 541 432M350 566Q377 383 464 302Q596 197 629 364" stroke-width="44"/>
-            <path d="M351 561Q421 491 541 432M350 566Q377 383 464 302Q596 197 629 364" stroke="url(#ride-poppy)" stroke-width="30"/>
-            <g transform="rotate(27 399 385)">
-              <rect x="376" y="364" width="48" height="42" rx="7" fill="#ffebbd"/>
-              <path fill="#e04c2f" stroke-width="5" d="M388 374H412V396H388Z"/>
-            </g>
+            <g stroke-width="30"><path id="ride-rod" d="M698 905L610 989"/></g>
+            <use href="#ride-rod" stroke="#f4d1a2" stroke-width="16"/>
+            <use href="#ride-hub" x="698" y="905"/>
+            <use id="ride-pedal" href="#ride-pedal-shape" transform="translate(610 989)"/>
+            <path id="ride-leg" fill="url(#ride-toe)"/>
+            <path id="ride-toes" d="M5-50Q31-42 28-18 M-10-42Q9-36 7-18" stroke-width="5"/>
           </g>
-          <use href="#ride-bar" stroke-width="36"/>
-          <use href="#ride-bar" stroke="#ffe4be" stroke-width="21"/>
-          <use href="#ride-bar" stroke="#fff5de" stroke-width="7" transform="translate(0 -4)"/>
-          <path d="M505 424Q560 526 745 520Q822 537 832 506C837 451 715 481 627 349Q545 221 473 362" stroke="none" fill="#ffc030"/>
-          <path d="M496 401C525 487 640 535 728 525Q708 557 759 544Q775 553 794 539Q813 546 824 529C849 533 855 479 801 460C700 429 662 392 630 350" fill="url(#ride-sleeve)"/>
-          <path d="M729 525Q751 493 772 537M782 500Q802 517 791 540M808 491Q827 509 817 534M826 486Q841 504 833 522" stroke-width="6"/>
-          <g stroke-width="30"><path id="ride-rod" d="M698 905L610 989"/></g>
-          <use href="#ride-rod" stroke="#f4d1a2" stroke-width="16"/>
-          <use href="#ride-hub" x="698" y="905"/>
-          <use id="ride-pedal" href="#ride-pedal-shape" transform="translate(610 989)"/>
-          <path id="ride-leg" fill="url(#ride-toe)"/>
-          <path id="ride-toes" stroke-width="5"/>
         </svg>
       </div>
       <div id="ride-status" role="status">
@@ -413,7 +426,9 @@
     // Motion is local to the illustration and stops entirely after entry.
     // Coordinates share the home illustration's 1430 × 1100 frame.
     const wheel = bike.querySelectorAll(".ride-spin");
-    const rider = part("rider"), pack = part("pack"), face = part("face");
+    const rider = part("rider"), pack = part("pack"), lid = part("lid");
+    const arm = part("arm"), farArm = part("far-arm");
+    const book = part("book"), farBook = part("far-book");
     const feet = ["", "-back"].map(side => ({
       leg: part("leg" + side), toes: part("toes" + side),
       crank: part("rod" + side), pedal: part("pedal" + side)
@@ -428,56 +443,163 @@
       node.setAttribute("d", path);
     }
 
-    // Both heels follow the ends of the same crank. Bend each knee forward
-    // at the intersection of the thigh and shin arcs, keeping the soles level.
-    function pedal(side, x, y, lift) {
+    // Solve each leg in the plane of the crank. The knee turns slightly
+    // outward at the top of the stroke, foreshortening its side profile.
+    function pedal(side, theta, lift, effort) {
       const {leg, toes, crank, pedal} = feet[side];
-      const hx = side ? 607 : 430, hy = (side ? 596 : 602) + lift;
-      const ax = x - 43, ay = y - 59;
-      const dx = ax - hx, dy = ay - hy;
-      const reach = Math.hypot(dx, dy);
-      const length = side ? 196 : 232;
-      const bend = (side ? .80 : .74) * Math.sqrt(Math.max(0, length * length - reach * reach / 4)) / reach;
-      const kx = Math.round(hx + dx / 2 + dy * bend);
-      const ky = Math.round(hy + dy / 2 - dx * bend);
-      pose(pedal, "translate(" + x + " " + y + ")");
-      trace(crank, "M698 905L" + x + " " + y);
-      const thigh = side
-        ? `M${hx-45} ${hy+52} Q${kx-54} ${ky-27} ${kx-58} ${ky+17}`
-        : `M369 ${571+lift} C365 ${671+lift} ${kx-114} ${ky-8} ${kx-73} ${ky+56}`;
-      const foot = `C${kx-42} ${ky+107} ${ax-27} ${ay-41} ${ax-38} ${ay+1}
-        Q${ax-51} ${ay+40} ${ax-14} ${ay+43} H${ax+74}
-        C${ax+112} ${ay+42} ${ax+91} ${ay-4} ${ax+43} ${ay-8}
-        Q${ax+23} ${ay-10} ${ax+39} ${ay-51}`;
-      const shin = side
-        ? `C${ax+54} ${ay-78} ${kx+121} ${ky+35} ${hx+49} ${hy-69}`
-        : `C${ax+60} ${ay-100} ${kx+50} ${ky+67} ${kx+38} ${ky+6}
-           C${kx+25} ${ky-51} 560 ${559+lift} 509 ${565+lift}`;
-      trace(leg, thigh + foot + shin);
-      trace(toes, `M${ax+46} ${ay+12}q27 9 25 30 M${ax+29} ${ay+18}q20 7 18 24`);
+      const cos = Math.cos(theta), sin = Math.sin(theta);
+      const x = 698 + 124 * cos, y = 905 + 124 * sin;
+      const pitch = (5 - 11.5 * cos - 2 * sin) * effort;
+      const tilt = pitch * Math.PI / 180;
+      const c = Math.cos(tilt), s = Math.sin(tilt);
+      const foot = (u, v) => point(x + c * u - s * v, y + s * u + c * v);
+      const contact = `translate(${point(x,y)}) rotate(${pitch.toFixed(2)})`;
+      pose(pedal, contact);
+      pose(toes, contact);
+      trace(crank, `M698 905L${point(x,y)}`);
+
+      const hx = side ? 576 : 448, hy = (side ? 607 : 622) + lift;
+      const ax = x - 43 * c + 59 * s, ay = y - 43 * s - 59 * c;
+      const dx = ax - hx, dy = ay - hy, reach = Math.hypot(dx,dy);
+      const thigh = side ? 229 : 220, shin = side ? 197 : 220;
+      const along = (thigh * thigh - shin * shin + reach * reach) / (2 * reach);
+      const bend = Math.sqrt(Math.max(0, thigh * thigh - along * along)) * (side ? .98 : .74 - .25 * smooth((ay - 760) / 170));
+      const kx = hx + (dx * along + dy * bend) / reach;
+      let ky = hy + (dy * along - dx * bend) / reach;
+      const high = ky - (side ? 669 : 605);
+      ky += (Math.hypot(high, 44) - high) / 2;
+      const fold = ky - ay + 33;
+      if (side) ky -= (Math.hypot(fold, 28) + fold) / 2;
+
+      // Join both sides of the bent knee with a common tangent. The foot
+      // uses the pedal's own coordinates, including when the heel lifts.
+      const upper = Math.atan2(ky - hy, kx - hx);
+      const lower = Math.atan2(ay - ky, ax - kx);
+      const mid = (upper + lower) / 2;
+      const u = Math.cos(mid), v = Math.sin(mid);
+      const joint = (along, across) => point(kx + u * along + v * across, ky + v * along - u * across);
+      const inner = -Math.min(87, 51 / Math.cos((lower - upper) / 2));
+      const outer = side ? 47 : 53;
+      const calf = Math.min(70, Math.hypot(ay - ky, ax - kx) * .32);
+      const hip = side ? point(507, 614 + lift) : point(369, 570 + lift);
+      const seat = side ? point(589, 530 + lift) : point(495, 594 + lift);
+      const curve = side ? point(677, hy - 34) : point(539, hy - 58 + 50 * smooth((ky - 628) / 116));
+      const shinTop = side ? foot(6, -81 - calf * .4) : foot(-2, -81 - calf);
+      trace(leg, `M${hip}
+        C${point(hx - 86, hy + 49)} ${joint(-35,inner)} ${joint(0,inner)}
+        C${joint(32,inner)} ${foot(-78,-54-calf)} ${foot(-82,-54)}
+        C${foot(-86,-30)} ${foot(-78,-16)} ${foot(-53,-16)}
+        L${foot(34,-16)}
+        C${foot(71,-16)} ${foot(57,-56)} ${foot(12,-64)}
+        Q${foot(-9,-67)} ${foot(-6,-81)}
+        C${shinTop} ${joint(side ? 51 : 64,outer)} ${joint(0,outer)}
+        C${joint(-75,outer)} ${curve} ${seat}`);
     }
-    function cycle(ms) {
-      const a = ms * 2 * Math.PI / 1080;
-      const lift = Math.round(5 * Math.sin(2 * a));
-      const dx = Math.round(116 * Math.cos(a + 2.39));
-      const dy = Math.round(116 * Math.sin(a + 2.39));
-      pedal(0, 698 + dx, 905 + dy, lift);
-      pedal(1, 698 - dx, 905 - dy, lift);
-      const turn = "rotate(" + ((ms * .6) % 360).toFixed(2) + ")";
+    function point(x,y) {
+      return x.toFixed(2) + " " + y.toFixed(2);
+    }
+
+    // One time base for the chain, both tyres and the ground. All distances
+    // below are expressed as milliseconds of travel at cruising speed.
+    const cadence = 1040, lead = 205, gear = 1.30;
+    const campus = screen.querySelector(".ride-campus");
+    const distance = part("distance"), trees = part("trees");
+    const tracker = part("tracker"), air = part("air"), fineSpokes = part("fine-spokes");
+    let roadScale;
+    function measureRoad() {
+      roadScale = 1000 / 1430 * bike.clientWidth / (campus.clientWidth || 1);
+    }
+    // Integral of a smoothstep brake. Travel and speed are continuous at both
+    // joins. A freewheel lets the cranks settle before the tyres stop rolling.
+    function coast(t, distance, halfBrake) {
+      const cruise = distance - halfBrake;
+      if (t <= cruise) return t;
+      if (t >= distance + halfBrake) return distance;
+      const u = (t - cruise) / (2 * halfBrake);
+      return cruise + 2 * halfBrake * (u - u * u * u * (1 - u / 2));
+    }
+    function smooth(t) {
+      const u = Math.max(0, Math.min(t, 1));
+      return u * u * (3 - 2 * u);
+    }
+    function cycle(crank, travel, ms) {
+      const phase = crank * 2 * Math.PI / cadence;
+      const a = phase + .018 * Math.sin(2 * phase);
+      const effort = landing
+        ? 1 - smooth((ms - landing.from - landing.remaining + landing.brake) / (2 * landing.brake))
+        : reduced.matches ? 0 : 1;
+      const remaining = landing ? landing.duration - (ms - landing.from) : Infinity;
+      const settle = 1.1 * smooth((365 - remaining) / 190) * smooth(remaining / 175);
+      const lift = (-6 * Math.cos(2 * a - .4) + 1.7 * Math.sin(a)) * effort + 3.6 * settle;
+      pedal(0, a + 2.37, lift, effort);
+      pedal(1, a + 2.37 + Math.PI, lift, effort);
+      const spin = travel * 2 * Math.PI * gear / cadence;
+      const turn = "rotate(" + (spin * 180 / Math.PI % 360).toFixed(2) + ")";
       for (const rim of wheel) pose(rim, turn);
-      pose(rider, "translate(0 " + lift + ")");
-      pose(pack, "rotate(" + (Math.sin(2 * a - .4) * 1.35).toFixed(2) + " 430 350)");
-      const blink = Math.min(1, Math.abs(ms % 3350 - 1880) / 84);
-      pose(face, "translate(0 135) scale(1 " + Math.max(.09, blink).toFixed(2) + ") translate(0 -135)");
+      // Ease into a tracking shot. Subtract the distance covered on screen
+      // from the lane movement so the tyres still roll without sliding.
+      const advance = reduced.matches ? 0 : -78 * Math.max(0, 1 - ms / 760) ** 3;
+      const offset = ((spin * 202 - advance) * roadScale) % 500;
+      pose(tracker, "translate(" + advance.toFixed(2) + " 0)");
+      pose(air, "translate(" + (222 + advance * roadScale).toFixed(2) + " 137)");
+      // At 30 fps a full set of 16 dark spokes appears to turn backwards.
+      // Bring the finer spokes back as the wheel coasts to a stop.
+      const detail = reduced.matches ? 1 : landing ? smooth(1 - remaining / (2 * landing.rollBrake)) : 0;
+      fineSpokes.setAttribute("opacity", (.20 + .80 * detail).toFixed(2));
+      pose(road, "translate(" + (-offset).toFixed(2) + " 0)");
+      // The school and trees pass at different depths, behind the lane.
+      pose(distance, "translate(" + (8 - travel * .004).toFixed(2) + " 0)");
+      pose(trees, "translate(" + (3 - travel * .003).toFixed(2) + " 0)");
+      balance(a, lift, effort, spin, settle);
+      blink(ms, remaining);
+    }
+
+    // The grip is the pivot for each arm, so the hands never leave the bar.
+    // The bag lags the shoulders, and the books settle against the basket.
+    function balance(a, lift, effort, roll, settle) {
+      const lean = (.96 * Math.sin(a - .68) + .46 * Math.sin(2 * a - .92)) * effort + settle;
+      const sway = Math.sin(2 * a - 1.08);
+      pose(rider, `translate(0 ${lift.toFixed(2)}) rotate(${lean.toFixed(2)} 475 635)`);
+      pose(pack, `rotate(${((2.1 * sway + .6 * Math.sin(a)) * effort - 1.4 * settle).toFixed(2)} 425 340)`);
+      pose(arm, `rotate(${(-.21 * lift - .29 * lean).toFixed(2)} 786 516)`);
+      pose(farArm, `rotate(${(-.23 * lift - 1.1 * lean).toFixed(2)} 946 470)`);
+      const bounce = (.65 * Math.sin(2 * roll - .4) + .4 * Math.sin(roll)) * effort;
+      pose(book, `rotate(${(bounce + .95 * settle).toFixed(2)} 1120 580)`);
+      pose(farBook, `rotate(${(bounce * .56 + .31 * effort * Math.sin(2 * roll - 1.8) + .55 * settle).toFixed(2)} 1160 584)`);
+    }
+
+    // Close the lids over the iris without ever rescaling the pupils.
+    let previousBlink = -1;
+    function blink(ms, remaining) {
+      const t = ms % 3230 - 345;
+      const closed = t < 0 || t >= 204 || t + remaining < 290 ? 0 :
+        smooth(t / 72) * (1 - smooth((t - 94) / 110));
+      if (closed === previousBlink) return;
+      previousBlink = closed;
+      const open = 1 - closed, h = 19 * open, w = 26 + 7 * open;
+      const top = 6 * closed - 35 * open, bottom = 6 * closed + 35 * open;
+      trace(lid, `M-33 0C${-w} ${-h} -18 ${top} 0 ${top}S${w} ${-h} 33 0
+        C${w} ${h} 18 ${bottom} 0 ${bottom}S${-w} ${h} -33 0Z`);
+    }
+
+    // Parsing the main app can block a frame on a cold start. Resume from
+    // the last visible pose instead of snapping to a later pedal position.
+    // Resource tracking, skip and the timeout still run on wall time.
+    let lastFrame = start, ridden = 0;
+    function ridingTime(now) {
+      ridden += Math.min(50, Math.max(0, now - lastFrame));
+      lastFrame = Math.max(lastFrame, now);
+      return ridden;
     }
     function ride(now) {
-      let t = Math.max(0, now - start);
+      const t = landing ? Math.max(0, now - landing.at) : 0;
+      const ms = landing ? landing.from + t : ridingTime(now);
+      let crank = ms + lead, travel = ms;
       if (landing) {
-        const u = Math.min(1, Math.max(0, (now - landing.at) / landing.duration));
-        t = landing.from + u * (landing.to - landing.from);
+        crank = landing.from + lead + coast(t, landing.remaining, landing.brake);
+        travel = landing.from + coast(t, landing.duration - landing.rollBrake, landing.rollBrake);
       }
-      cycle(t);
-      pose(road, "translate(" + (-500 * (t % 1150) / 1150).toFixed(2) + " 0)");
+      cycle(crank, travel, ms);
       if (!landing || now < landing.at + landing.duration) frame = requestAnimationFrame(ride);
     }
     function play(node, frames, duration) {
@@ -504,32 +626,52 @@
         play(screen, [{opacity: 1}, {opacity: 0}], 200).onfinish = dismiss;
         return;
       }
-      // Match the bike's transparent canvas to the identical framing on the cover.
-      const x = to.left - from.left + (to.width - from.width) / 2;
-      const y = to.top - from.top + (to.height - from.height) / 2;
-      const transform = "translate(" + x + "px," + y + "px) scale(" + to.width / from.width + ")";
-      const duration = 960;
+      // Zoom about the tyre contact line. The road follows the same camera
+      // move until it dissolves, even when the mobile cover sits much lower.
+      const x = (to.left + to.right - from.left - from.right) / 2;
+      const y = to.top - from.top + (to.height - from.height) * (1096 / 1100);
+      const zoom = to.width / from.width;
       const at = performance.now();
-      const time = at - start;
-      landing = {at, duration: duration * .86, from: time, to: Math.round((time + duration * .86) / 1080) * 1080};
-      // Clear the lettering before the page becomes visible behind it.
+      const fromTime = ridingTime(at);
+      // Pick the next matching pedal pose with enough room to brake.
+      // Never retime a pedal stroke just because a file finished loading.
+      const remaining = cadence - ((fromTime + lead + 160) % cadence) + 160;
+      const glide = Math.max(920, remaining + 245);
+      const duration = glide + 148;
+      // Sixteen spokes per wheel. Roll to the nearest matching spoke
+      // orientation on the still cover without a last-frame angle change.
+      const spacing = cadence / (16 * gear);
+      const rollBrake = 245 + ((fromTime + glide - 245 + spacing / 2) % spacing) - spacing / 2;
+      landing = {at, from: fromTime, duration: glide, remaining, rollBrake,
+        brake: Math.min(.9 * remaining, 310, glide - remaining - 70)};
+
+      const pan = (node, dx, scale) => {
+        const transform = `translate(${dx}px, ${y}px) scale(${scale})`;
+        play(node, [
+          {transform: "none", offset: .095, easing: "cubic-bezier(.39,0,.29,1)"},
+          {transform, offset: glide / duration}, {transform}
+        ], duration);
+      };
+      const fade = (node, fromMs, toMs, show = false) => {
+        const startOpacity = show ? 0 : 1;
+        return play(node, [
+          {opacity: startOpacity, offset: 0},
+          {opacity: startOpacity, offset: fromMs / duration, easing: "ease-in-out"},
+          {opacity: 1 - startOpacity, offset: toMs / duration},
+          {opacity: 1 - startOpacity}
+        ], duration);
+      };
       for (const el of screen.querySelectorAll(".ride-name, #ride-status")) {
-        play(el, [{opacity: 1, offset: .13}, {opacity: 0, offset: .32}, {opacity: 0}], duration);
+        fade(el, 160, 330);
       }
-      play(screen.querySelector(".ride-campus"), [
-        {opacity: 1, offset: .19}, {opacity: 0, offset: .44}, {opacity: 0}
-      ], duration);
-      play(screen, [
-        {backgroundColor: "#fff5df", offset: .44},
-        {backgroundColor: "rgba(255,245,223,0)", offset: .9},
-        {backgroundColor: "rgba(255,245,223,0)"}
-      ], duration);
-      play(hero, [{opacity: 0, offset: 0}, {opacity: 0, offset: .86}, {opacity: 1}], duration);
-      play(bike, [
-        {transform: "none", opacity: 1, offset: .24, easing: "cubic-bezier(.43,.02,.25,1)"},
-        {transform, opacity: 1, offset: .86},
-        {transform, opacity: 0}
-      ], duration).onfinish = dismiss;
+      pan(campus, 0, 1 + (zoom - 1) * .52);
+      pan(bike, x, zoom);
+      fade(campus, glide * .18, glide * .52);
+      fade(part("paper"), glide * .40, glide * .89);
+      // Keep an opaque illustration behind the vector during the change
+      // to the printed cover, avoiding a translucent double exposure.
+      fade(hero, glide - 10, glide + 42, true);
+      fade(bike, glide + 30, duration).onfinish = dismiss;
     }
 
     // Count completed readiness checks, including failures. Cached files can
@@ -575,9 +717,11 @@
     }, once);
     window.addEventListener("load", () => complete("page"), once);
     if (reduced.addEventListener) reduced.addEventListener("change", dismiss, once);
-    cycle(0);
     root.classList.add("ride-wait");
     screen.hidden = false;
+    measureRoad();
+    cycle(reduced.matches ? 0 : lead, 0, 0);
+    window.addEventListener("resize", measureRoad, {signal: listeners.signal});
     if (!reduced.matches) frame = requestAnimationFrame(ride);
   })();
   </script>
