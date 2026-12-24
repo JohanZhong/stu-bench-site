@@ -237,6 +237,7 @@
         </svg>
         <svg id="ride-bike" aria-hidden="true" viewBox="0 0 1430 1100" fill="none" stroke="#402619" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
           <defs>
+            <path id="ride-part-lane" d="M-85 1161H1530" stroke-dasharray="280 185 78 440 145 272"/>
             <linearGradient id="ride-honey" x2=".2" y2="1">
               <stop stop-color="#ffcb3e"/><stop offset=".48" stop-color="#ffb91d"/><stop offset="1" stop-color="#f9a312"/>
             </linearGradient>
@@ -389,6 +390,17 @@
     </div>
     <button id="ride-skip" type="button">跳过动画 <span aria-hidden="true">↗</span></button>
   </div>
+  <template id="part-ride">
+    <div class="part-ride" role="status">
+      <svg class="part-rider" viewBox="-280 -60 1990 1290" fill="none" stroke="#402619" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M-110 585h176m-250 71h186m-34 73h91" stroke-width="16" stroke="currentColor"/>
+        <use href="#ride-tracker"/>
+        <path d="M-205 1100H1630" stroke="currentColor" stroke-width="14"/>
+        <use href="#ride-part-lane" stroke="currentColor" stroke-width="13"/>
+      </svg>
+      <span class="part-label"><span class="zh"></span><span class="en"></span></span>
+    </div>
+  </template>
   <script id="ride-start">
   (() => {
     "use strict";
@@ -407,7 +419,11 @@
     const slow = setTimeout(() => screen.classList.add("ride-slow"), 2200);
     const deadline = setTimeout(dismiss, 8000);
 
+    let scriptsDone = false;
+    document.addEventListener("DOMContentLoaded", () => { scriptsDone = true; }, {once: true});
+
     function dismiss() {
+      if (!screen.isConnected) return;
       clearTimeout(slow);
       clearTimeout(deadline);
       cancelAnimationFrame(frame);
@@ -416,6 +432,9 @@
       root.classList.remove("ride-wait");
       screen.remove();
       document.getElementById("ride-style")?.remove();
+      if (document.readyState === "loading") {
+        document.addEventListener("readystatechange", watchSections, {once: true});
+      } else watchSections();
     }
     window.addEventListener("pagehide", dismiss, once);
     window.addEventListener("keydown", event => {
@@ -423,7 +442,7 @@
     }, {signal: listeners.signal});
     document.getElementById("ride-skip").addEventListener("click", dismiss, once);
 
-    // Motion is local to the illustration and stops entirely after entry.
+    // Use a single clock for the cover and any subsequent local waits.
     // Coordinates share the home illustration's 1430 × 1100 frame.
     const wheel = bike.querySelectorAll(".ride-spin");
     const rider = part("rider"), pack = part("pack"), lid = part("lid");
@@ -504,7 +523,7 @@
     const cadence = 1040, lead = 205, gear = 1.30;
     const campus = screen.querySelector(".ride-campus");
     const distance = part("distance"), trees = part("trees");
-    const tracker = part("tracker"), air = part("air"), fineSpokes = part("fine-spokes");
+    const tracker = part("tracker"), lane = part("part-lane"), air = part("air"), fineSpokes = part("fine-spokes");
     let roadScale;
     function measureRoad() {
       roadScale = 1000 / 1430 * bike.clientWidth / (campus.clientWidth || 1);
@@ -539,17 +558,22 @@
       // Ease into a tracking shot. Subtract the distance covered on screen
       // from the lane movement so the tyres still roll without sliding.
       const advance = reduced.matches ? 0 : -78 * Math.max(0, 1 - ms / 760) ** 3;
-      const offset = ((spin * 202 - advance) * roadScale) % 500;
-      pose(tracker, "translate(" + advance.toFixed(2) + " 0)");
-      pose(air, "translate(" + (222 + advance * roadScale).toFixed(2) + " 137)");
+      if (screen.isConnected) {
+        const offset = ((spin * 202 - advance) * roadScale) % 500;
+        pose(tracker, "translate(" + advance.toFixed(2) + " 0)");
+        pose(air, "translate(" + (222 + advance * roadScale).toFixed(2) + " 137)");
+        pose(road, "translate(" + (-offset).toFixed(2) + " 0)");
+        // The school and trees pass at different depths, behind the lane.
+        pose(distance, "translate(" + (8 - travel * .004).toFixed(2) + " 0)");
+        pose(trees, "translate(" + (3 - travel * .003).toFixed(2) + " 0)");
+      } else {
+        // Match the local lane markings to the same 202-unit tyre radius.
+        lane.setAttribute("stroke-dashoffset", ((spin * 202) % 1400).toFixed(2));
+      }
       // At 30 fps a full set of 16 dark spokes appears to turn backwards.
       // Bring the finer spokes back as the wheel coasts to a stop.
       const detail = reduced.matches ? 1 : landing ? smooth(1 - remaining / (2 * landing.rollBrake)) : 0;
       fineSpokes.setAttribute("opacity", (.20 + .80 * detail).toFixed(2));
-      pose(road, "translate(" + (-offset).toFixed(2) + " 0)");
-      // The school and trees pass at different depths, behind the lane.
-      pose(distance, "translate(" + (8 - travel * .004).toFixed(2) + " 0)");
-      pose(trees, "translate(" + (3 - travel * .003).toFixed(2) + " 0)");
       balance(a, lift, effort, spin, settle);
       blink(ms, remaining);
     }
@@ -592,6 +616,7 @@
       return ridden;
     }
     function ride(now) {
+      if (!screen.isConnected) return;
       const t = landing ? Math.max(0, now - landing.at) : 0;
       const ms = landing ? landing.from + t : ridingTime(now);
       let crank = ms + lead, travel = ms;
@@ -674,18 +699,260 @@
       fade(bike, glide + 30, duration).onfinish = dismiss;
     }
 
+    // Once the cover is gone, the same drawing powers all visible local waits.
+    // A dormant drawing is kept off the page. No extra files or frame loops.
+    function watchSections() {
+      if (!getComputedStyle(root).getPropertyValue("--paper")) return;
+      const template = document.getElementById("part-ride");
+      const delay = 180, limit = 15000;
+      const pending = new Set(), visible = new Set();
+      const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+          if (!pending.has(target)) continue;
+          if (isIntersecting) visible.add(target);
+          else visible.delete(target);
+        }
+        updateMotion();
+      }) : null;
+      let moving = false;
+      tracker.removeAttribute("transform");
+      landing = null;
+      ridden = cadence - lead;
+      bike.removeAttribute("id");
+      bike.classList.add("symbols");
+      bike.remove();
+
+      function localRide(now) {
+        if (!moving) return;
+        if (reduced.matches || document.hidden) return updateMotion();
+        const ms = ridingTime(now);
+        cycle(ms + lead, ms, ms);
+        frame = requestAnimationFrame(localRide);
+      }
+      function updateMotion() {
+        const run = visible.size > 0 && !document.hidden && !reduced.matches;
+        if (run === moving) return;
+        moving = run;
+        if (moving) {
+          lastFrame = performance.now();
+          frame = requestAnimationFrame(localRide);
+        } else {
+          cancelAnimationFrame(frame);
+          if (reduced.matches || bike.classList.contains("courier")) cycle(0, 0, cadence);
+        }
+      }
+      function show(host, zh, en, before = null) {
+        const node = template.content.firstElementChild.cloneNode(true);
+        node.querySelector(".zh").textContent = zh + "…";
+        node.querySelector(".en").textContent = en + "…";
+        if (!pending.size) {
+          if (!bike.isConnected) document.body.append(bike);
+          if (reduced.matches) cycle(0, 0, cadence);
+          else cycle(ridden + lead, ridden, ridden);
+          document.addEventListener("visibilitychange", updateMotion);
+          reduced.addEventListener?.("change", updateMotion);
+        }
+        host.insertBefore(node, before);
+        pending.add(node);
+        if (observer) observer.observe(node);
+        else {
+          visible.add(node);
+          updateMotion();
+        }
+        return () => {
+          observer?.unobserve(node);
+          node.remove();
+          visible.delete(node);
+          pending.delete(node);
+          updateMotion();
+          if (!pending.size) {
+            document.removeEventListener("visibilitychange", updateMotion);
+            reduced.removeEventListener?.("change", updateMotion);
+            if (bike.classList.contains("symbols")) bike.remove();
+          }
+        };
+      }
+
+      // The browser may defer its fragment jump until after the app script.
+      // Do not move a reader who has already scrolled elsewhere.
+      function revealTarget() {
+        if (!location.hash || window.scrollY > 1) return;
+        const id = location.hash.slice(1);
+        const section = id.startsWith("result-") ? "case-results" :
+          id.startsWith("app-") ? "atlas" : id.startsWith("scores-") ? "leaderboard" : id;
+        const target = document.getElementById(section);
+        if (target?.matches("main section")) target.scrollIntoView({block: "start", behavior: "instant"});
+      }
+
+      // The interactive sections are initialized together by the deferred script.
+      // Keep the static tables, instructions and task brief available meanwhile.
+      if (!root.classList.contains("interactive")) {
+        const parts = [
+          [".rank-tools", "加载榜单选项", "Loading filters"],
+          [".experiment", "加载任务推演", "Loading the task"],
+          [".atlas-layout", "加载应用索引", "Loading the app index"],
+          ["#replay-mount", "加载模型轨迹", "Loading replay"],
+          ["#comparison", "加载状态对照表", "Loading the comparison"],
+          [".case-guide", "加载评测结果", "Loading results"]
+        ];
+        // A pending deferred script can also postpone the CSS :target state.
+        const chooseTier = () => root.classList.toggle("parts-hard", location.hash === "#scores-hard");
+        let clear = [];
+        const wait = setTimeout(() => {
+          root.classList.add("parts-waiting");
+          chooseTier();
+          window.addEventListener("hashchange", chooseTier);
+          document.querySelector("#navigation [aria-current]")?.removeAttribute("aria-current");
+          for (const [selector, zh, en] of parts) {
+            const before = document.querySelector(selector);
+            if (!before) continue;
+            before.setAttribute("aria-busy", "true");
+            const hide = show(before.parentElement, zh, en, before);
+            clear.push(() => { hide(); before.removeAttribute("aria-busy"); });
+          }
+          revealTarget();
+        }, delay);
+        const timeout = setTimeout(finish, limit);
+        function finish() {
+          clearTimeout(wait);
+          clearTimeout(timeout);
+          for (const remove of clear) remove();
+          clear = [];
+          window.removeEventListener("hashchange", chooseTier);
+          root.classList.remove("parts-waiting", "parts-hard");
+          const failed = !root.classList.contains("interactive");
+          root.classList.toggle("parts-offline", failed);
+          for (const node of document.querySelectorAll(".part-message")) node.remove();
+          if (failed) {
+            const missing = [
+              [".static-example", "互动题目"], [".atlas-layout", "应用"],
+              ["#replay-mount", "模型轨迹"], [".case-guide", "评测结果"]
+            ];
+            for (const [selector, title] of missing) {
+              const note = document.createElement("p");
+              note.className = "part-message";
+              const reload = document.createElement("button");
+              reload.type = "button";
+              reload.textContent = "重新加载";
+              reload.addEventListener("click", () => location.reload());
+              note.append(title + "暂未加载。", reload);
+              document.querySelector(selector)?.before(note);
+            }
+          }
+        }
+        if (scriptsDone) { finish(); revealTarget(); }
+        else document.addEventListener("DOMContentLoaded", finish, {once: true});
+      } else if (document.readyState !== "complete") revealTarget();
+
+      // One illustration can be late even when its surrounding controls work.
+      // Only the selected app may own its slot. Changing selection cancels
+      // pending timers and prevents an old image from clearing the next one.
+      function followArt(slot) {
+        const images = Array.from(slot.querySelectorAll("img"));
+        if (images.every(image => image.complete && image.naturalWidth)) return;
+        let current, release;
+        function select() {
+          const image = slot.querySelector("img:not([hidden])");
+          if (image === current) return;
+          release?.();
+          release = null;
+          current = image;
+          if (!image || (image.complete && image.naturalWidth)) return;
+          let hide, wait, timeout, fallback;
+          const events = new AbortController();
+          const stop = () => {
+            clearTimeout(wait);
+            clearTimeout(timeout);
+            hide?.();
+            hide = null;
+            slot.removeAttribute("aria-busy");
+          };
+          release = () => {
+            stop();
+            events.abort();
+            fallback?.remove();
+            if (fallback === bike) {
+              bike.classList.replace("courier", "symbols");
+              if (pending.size) document.body.append(bike);
+            }
+            image.classList.remove("part-unready");
+          };
+          function fail() {
+            stop();
+            if (fallback) return;
+            // The vector can stand in for the full cover without another request.
+            if (image.classList.contains("courier")) {
+              if (!moving) cycle(0, 0, cadence);
+              bike.classList.replace("symbols", "courier");
+              slot.append(bike);
+              fallback = bike;
+              return;
+            }
+            // Use the local app symbol if the illustration never arrives.
+            fallback = document.createElement("div");
+            fallback.className = "part-icon";
+            fallback.setAttribute("aria-hidden", "true");
+            const name = image.dataset.art || "book";
+            const svg = document.createElementNS(bike.namespaceURI, "svg");
+            const use = document.createElementNS(bike.namespaceURI, "use");
+            use.setAttribute("href", "#" + name);
+            svg.setAttribute("class", "icon");
+            svg.append(use);
+            fallback.append(svg);
+            slot.append(fallback);
+          }
+          image.classList.add("part-unready");
+          if (image.complete) return fail();
+          wait = setTimeout(() => {
+            slot.setAttribute("aria-busy", "true");
+            hide = show(slot, "加载插画", "Loading art");
+            timeout = setTimeout(fail, limit);
+          }, delay);
+          const loaded = () => {
+            const reveal = () => { if (!events.signal.aborted) release(); };
+            if (image.decode) image.decode().then(reveal, reveal);
+            else reveal();
+          };
+          image.addEventListener("load", loaded, {once: true, signal: events.signal});
+          image.addEventListener("error", fail, {once: true, signal: events.signal});
+        }
+        select();
+        if (slot.classList.contains("engraving")) {
+          new MutationObserver(select).observe(slot, {
+            attributes: true, subtree: true, attributeFilter: ["hidden"]
+          });
+        }
+      }
+      const slots = document.querySelectorAll(".plate, .engraving, .archive-slot");
+      if (!observer) slots.forEach(followArt);
+      else {
+        // The archive uses native lazy loading. Do not start its timer while
+        // the reader is still at the top of the page.
+        const near = new IntersectionObserver(entries => {
+          for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting) continue;
+            near.unobserve(target);
+            followArt(target);
+          }
+        }, {rootMargin: "180px 0px"});
+        slots.forEach(slot => near.observe(slot));
+      }
+    }
+
     // Count completed readiness checks, including failures. Cached files can
     // finish before their load event is observed, so also inspect the DOM.
-    const ready = new Set();
+    // Only the first view gates entry. Later illustrations and controls have
+    // their own placeholders and must never hold up the entire document.
+    const ready = new Set(), checks = 5;
     function complete(name) {
       if (!screen.isConnected || ready.has(name)) return;
       ready.add(name);
-      const fraction = ready.size / 6;
+      const fraction = ready.size / checks;
       fill.style.transform = "scaleX(" + fraction + ")";
       const percentage = Math.round(fraction * 100);
       fill.parentElement.setAttribute("aria-valuenow", percentage);
       count.textContent = percentage + "%";
-      if (ready.size === 6) enter();
+      if (ready.size === checks) enter();
     }
     const watched = new WeakSet();
     function decode(image, name) {
@@ -706,8 +973,10 @@
     for (const type of ["load", "error"]) {
       document.addEventListener(type, resource, {capture: true, signal: listeners.signal});
     }
-    document.addEventListener("DOMContentLoaded", () => {
-      complete("styles");
+    // The parser finishes before the deferred app bundle has to execute.
+    document.addEventListener("readystatechange", () => {
+      const css = document.querySelector('link[rel="stylesheet"]');
+      if (!css || css.sheet) complete("styles");
       complete("document");
       decode(document.querySelector(".courier"), "cover");
       decode(document.querySelector(".header .brand img"), "mark");
@@ -715,7 +984,6 @@
       if (document.fonts) document.fonts.ready.then(done, done);
       else done();
     }, once);
-    window.addEventListener("load", () => complete("page"), once);
     if (reduced.addEventListener) reduced.addEventListener("change", dismiss, once);
     root.classList.add("ride-wait");
     screen.hidden = false;
@@ -725,7 +993,7 @@
     if (!reduced.matches) frame = requestAnimationFrame(ride);
   })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1c58d1186b9c">
+  <link rel="stylesheet" href="style.css?v=4efa18e5699b">
   <script defer src="site.js?v=b8734be2abeb"></script>
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
     <defs>
@@ -1826,7 +2094,9 @@
             <p><span data-en="We’re preparing an open dataset for the research community. We look forward to working with fellow researchers to explore what agents can do in the real world ">面向研究社区的开放数据集正在筹备中。我们期待与更多研究者携手，共同探索智能体在真实世界中的能力</span><span class="access-clause" data-en="and where their limits lie.">与边界。</span></p>
           </div>
         </div>
-        <img class="archive" src="archive.webp" alt="奶蛙双手轻扶摊开的书，书放在上锁的档案箱上。" data-en-alt="Milk Frog rests both hands on an open book atop a locked archive box." width="1097" height="949" loading="lazy">
+        <div class="archive-slot">
+          <img class="archive" src="archive.webp" alt="奶蛙双手轻扶摊开的书，书放在上锁的档案箱上。" data-en-alt="Milk Frog rests both hands on an open book atop a locked archive box." width="1097" height="949" loading="lazy">
+        </div>
       </div>
     </section>
   </main>

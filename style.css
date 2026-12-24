@@ -1179,7 +1179,7 @@ body:has(.scorecard[open]) { overflow: hidden; }
   :root:lang(zh) .access .chapter-summary p:last-child .access-clause { display: block; }
 }
 .access h2 { color: var(--sun); }
-.archive { width: min(122%, 330px); height: auto; justify-self: center; }
+.archive-slot { width: min(122%, 330px); height: auto; justify-self: center; }
 .footer .wrap {
   display: flex;
   align-items: center;
@@ -1228,7 +1228,7 @@ body:has(.scorecard[open]) { overflow: hidden; }
   .colophon { grid-template-columns: 100%; gap: 29px; }
   .access { padding-block: 46px 32px; }
   .access .chapter-summary { margin-top: 17px; }
-  .archive { width: min(100%, 216px); }
+  .archive-slot { width: min(100%, 216px); }
   .footer .brand { font-size: 26px; }
   .back { font-size: 14px; }
 }
@@ -5233,6 +5233,90 @@ html[lang=en] .fv-book[data-sheet="1"] .fv-grid {min-width:1000px;}
   .fv-plan .ins-slot>span:first-of-type {grid-row:2;grid-column:1/-1;}
 }
 /* workspace:end */
+
+/* Local waits use the original bicycle, scaled to the space that is missing. */
+.part-ride, .part-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+}
+.part-rider { width: clamp(155px, 15vw, 212px); max-width: 84%; overflow: visible; }
+.part-label { font: 700 clamp(14px, 1.1vw, 17px)/1.4 var(--sans); letter-spacing: .02em; }
+.part-icon .icon {
+  width: 45%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 8%;
+  border: 2px solid;
+  border-radius: 50%;
+  background: var(--sun);
+}
+.engraving, .archive-slot { position: relative; }
+.archive-slot .archive { width: 100%; }
+.part-unready { visibility: hidden; }
+:is(.plate, .engraving, .archive-slot) > :is(.part-ride, .part-icon) {
+  position: absolute;
+  inset: 0;
+}
+.plate .part-rider { width: min(72%, 48cqh); }
+.engraving .part-rider { width: 100%; max-width: 100%; }
+.engraving .part-label { display: none; }
+.archive-slot .part-ride { color: var(--sun); gap: 6px; }
+.archive-slot .part-rider { width: min(85%, 185px); max-height: 72%; }
+.archive-slot .part-label { font-size: 14px; }
+
+/* Keep static sections readable while the interactive script is on its way. */
+.rank-page > .part-ride { flex-direction: row; align-self: center; justify-self: end; gap: 6px; }
+.rank-page > .part-ride .part-rider { width: 78px; }
+.rank-page > .part-ride .part-label { font-size: 14px; }
+.parts-waiting:not(.interactive) :is(.static-example, .atlas-layout, .directory-intro),
+.parts-waiting:not(.interactive):not(.parts-hard) #scores-hard,
+.parts-waiting.parts-hard:not(.interactive) #scores-easy,
+.interactive :is(.rank-page, .demo, .atlas .wrap, .replay, .method, #case-results) > .part-ride { display: none; }
+:root.parts-waiting:not(.interactive) :is(#demo, #atlas) .instruction { display: block; }
+:root.parts-waiting:not(.interactive) #method { display: grid; }
+:root:is(.parts-waiting, .parts-offline):not(.interactive) #case-results { display: block; }
+:root:is(.parts-waiting, .parts-offline):not(.interactive) #case-results :is(.case-total, .case-guide, .case-paper) { display: none; }
+:is(.demo, .atlas .wrap, .replay, .method, #case-results) > .part-ride {
+  min-height: clamp(390px, 40vw, 580px);
+  background: linear-gradient(#fffcef70, #fffcef70),
+              repeating-linear-gradient(0deg, transparent 0 30px, #a49b8040 30px 31px);
+  background-color: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+/* Reserve the space normally occupied by the app card and the replay player. */
+#atlas .wrap > .part-ride { min-height: clamp(430px, 35vw, 605px); }
+#replay > .part-ride { min-height: clamp(465px, 51dvh + 135px, 729px); }
+#demo > .part-ride { min-height: clamp(505px, 42vw, 660px); }
+#case-results > .part-ride { margin-top: 1.5em; }
+.parts-offline #case-results { margin-top: 2em; }
+.part-message { color: var(--soft); margin-block: 1em; line-height: 1.6; }
+.part-message button { margin-left: .7em; color: var(--green); font-weight: bold; text-decoration: underline; }
+@media (min-width: 941px) {
+  :root.parts-waiting:not(.interactive) .tools { display: flex; visibility: hidden; }
+}
+@media (max-width: 940px) {
+  #replay > .part-ride { min-height: clamp(450px, 47dvh + 184px, 580px); }
+  .rank-page > .part-ride { justify-self: start; }
+  .rank-page > .part-ride .part-rider { width: 64px; }
+}
+@media (max-width: 800px) {
+  #demo > .part-ride { min-height: clamp(360px, 70svh, 590px); }
+  #atlas .wrap > .part-ride { min-height: clamp(495px, 80vw, 568px); }
+}
+@media (max-height: 520px) {
+  #demo > .part-ride, #replay > .part-ride, #atlas .wrap > .part-ride { min-height: 280px; }
+}
+@media print {
+  .part-ride, .part-icon, .part-message, .archive-slot { display: none !important; }
+}
 
 /* Reading without a script */
 .static-example { border-block: 2px solid; padding-block: .3em 1.5em; }
